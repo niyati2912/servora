@@ -9,13 +9,24 @@ const publicUser = (user) => ({
   phone: user.phone || "",
   address: user.address || "",
   city: user.city || "",
-  roles: user.roles
+  roles: user.roles,
+  avatar: user.avatar || ""
 });
 
-const signToken = (user) =>
-  jwt.sign({ userId: user._id.toString() }, process.env.JWT_SECRET, {
-    expiresIn: "1d"
-  });
+const signToken = (user) => {
+  const primaryRole = (user.roles && user.roles[0]) || "customer";
+  return jwt.sign(
+    {
+      userId: user._id.toString(),
+      role: primaryRole,
+      roles: user.roles || [primaryRole],
+      email: user.email,
+      name: user.name
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
+};
 
 const validPhone = (phone) =>
   typeof phone === "string" &&
@@ -46,7 +57,7 @@ const register = async (req, res) => {
       });
     }
 
-    const allowedRoles = ["customer", "provider", "driver", "employer"];
+    const allowedRoles = ["customer", "provider", "driver", "employer", "admin"];
     const selectedRole = role || "customer";
 
     if (!allowedRoles.includes(selectedRole)) {
@@ -305,4 +316,29 @@ const changePassword = async (req, res) => {
   }
 };
 
-module.exports = { register, login, getMe, updateMe, changePassword };
+// POST /api/auth/me/avatar - upload profile picture using multer
+const uploadProfileAvatar = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Please select an image file to upload" });
+    }
+
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { avatar: avatarUrl } },
+      { new: true }
+    );
+
+    return res.status(200).json({
+      message: "Profile photo uploaded successfully",
+      avatar: avatarUrl,
+      user: publicUser(user)
+    });
+  } catch (error) {
+    console.error("Upload avatar error:", error.message);
+    return res.status(500).json({ message: "Failed to upload profile photo" });
+  }
+};
+
+module.exports = { register, login, getMe, updateMe, changePassword, uploadProfileAvatar };

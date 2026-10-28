@@ -19,7 +19,7 @@
 
 ## 🌟 Overview & Design Philosophy
 
-**Sevora** brings everyday neighborhood help and verified trade professionals to your doorstep. Inspired by the clean, friendly, photo-forward aesthetic of **SnabbIt** and the operational robustness of **UrbanClap**, Sevora features:
+**Sevora** brings everyday neighborhood help and verified trade professionals to your doorstep.
 
 * **Signature Blush Pink Design System**: Warm pastel tones (`#ef438b`, `#fff0f6`), smooth curves, accessible typography, and mobile-first responsiveness.
 * **Dual-Track Moving Reviews Carousel**: SnabbIt-style auto-scrolling customer testimonials with bidirectional marquee animation and pause-on-hover.

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sevora — Comprehensive Project Architecture & Viva Evaluation Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  @page {
+    size: A4;
+    margin: 16mm 14mm 16mm 14mm;
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 9pt;
+      color: #888;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #1e293b;
+    line-height: 1.6;
+    font-size: 10pt;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  .cover {
+    page-break-after: always;
+    min-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 40px 20px;
+    border: 3px solid #fce7f3;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #fff 0%, #fff0f6 50%, #fdf2f8 100%);
+    position: relative;
+  }
+
+  .cover-logo {
+    font-size: 42pt;
+    font-weight: 900;
+    color: #ef438b;
+    letter-spacing: -1.5px;
+    margin-bottom: 8px;
+  }
+  .cover-logo span { color: #0f172a; }
+  .cover-logo .dot { color: #ef438b; }
+
+  .cover-badge {
+    background: #fdf2f8;
+    color: #be185d;
+    border: 1px solid #fbcfe8;
+    font-weight: 700;
+    font-size: 9pt;
+    padding: 5px 14px;
+    border-radius: 30px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+    display: inline-block;
+  }
+
+  .cover-title {
+    font-size: 24pt;
+    font-weight: 850;
+    color: #0f172a;
+    line-height: 1.25;
+    margin: 0 0 16px;
+    max-width: 650px;
+  }
+
+  .cover-subtitle {
+    font-size: 11pt;
+    color: #475569;
+    max-width: 580px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    max-width: 520px;
+    width: 100%;
+    text-align: left;
+    margin-top: 20px;
+  }
+
+  .cover-card {
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 4px 12px rgba(239, 67, 139, 0.05);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  .cover-card small { display: block; color: #94a3b8; font-size: 8pt; text-transform: uppercase; font-weight: 700; }
+  .cover-card strong { color: #0f172a; font-size: 10pt; font-weight: 700; }
+
+  h1, h2, h3, h4 { color: #0f172a; font-weight: 800; page-break-after: avoid; }
+  h1 { font-size: 18pt; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; margin-top: 28px; color: #be185d; }
+  h2 { font-size: 13pt; margin-top: 22px; color: #0f172a; }
+  h3 { font-size: 11pt; margin-top: 16px; color: #334155; }
+
+  p { margin: 6px 0 10px; color: #334155; }
+
+  .page-break { page-break-before: always; }
+
+  code {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 8.5pt;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: #b91c1c;
+  }
+
+  pre {
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 8pt;
+    line-height: 1.5;
+    padding: 14px 16px;
+    border-radius: 10px;
+    overflow-x: auto;
+    page-break-inside: avoid;
+    margin: 10px 0 16px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+  }
+
+  pre .keyword { color: #f472b6; font-weight: 700; }
+  pre .string { color: #a7f3d0; }
+  pre .comment { color: #64748b; font-style: italic; }
+  pre .function { color: #67e8f9; }
+  pre .number { color: #fcd34d; }
+
+  .callout {
+    background: #fff0f6;
+    border-left: 4px solid #ef438b;
+    border-radius: 0 10px 10px 0;
+    padding: 12px 16px;
+    margin: 14px 0;
+    page-break-inside: avoid;
+  }
+  .callout strong { color: #be185d; display: block; margin-bottom: 4px; font-size: 9.5pt; }
+  .callout p { margin: 0; color: #831843; font-size: 9pt; }
+
+  .callout-blue {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+  }
+  .callout-blue strong { color: #1d4ed8; }
+  .callout-blue p { color: #1e3a8a; }
+
+  .callout-amber {
+    background: #fffbeb;
+    border-left: 4px solid #f59e0b;
+  }
+  .callout-amber strong { color: #b45309; }
+  .callout-amber p { color: #78350f; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 8.5pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    padding: 8px 12px;
+    text-align: left;
+    border: 1px solid #e2e8f0;
+  }
+  th {
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: 700;
+  }
+  tr:nth-child(even) { background: #fdfdfe; }
+
+  .qna-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    page-break-inside: avoid;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+  }
+  .qna-card .q {
+    font-size: 10pt;
+    font-weight: 800;
+    color: #be185d;
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .qna-card .a {
+    font-size: 9pt;
+    color: #334155;
+    margin: 0;
+    line-height: 1.55;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .tag-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .tag-pink { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+  .tag-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .tag-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+
+  .diagram-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px;
+    margin: 12px 0;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 8pt;
+    color: #0f172a;
+    line-height: 1.45;
+    page-break-inside: avoid;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- COVER PAGE -->
+<div class="cover">
+  <div class="cover-badge">Academic Project Evaluation & Viva Handbook</div>
+  <div class="cover-logo"><span>s.</span>sevora<span class="dot">.</span></div>
+  <h1 class="cover-title">Full-Stack MERN Architecture, JWT Security, Multer Internals & Viva Guide</h1>
+  <p class="cover-subtitle">
+    Comprehensive technical guide for the <strong>Sevora</strong> Hyperlocal On-Demand Marketplace.
+    Explaining Authentication vs Authorization, JWT mechanics in localStorage & Cookies, Multer binary streaming & magic-byte detection, MongoDB schemas, and top 25 viva questions with model answers.
+  </p>
+
+  <div class="cover-grid">
+    <div class="cover-card">
+      <small>Technology Stack</small>
+      <strong>MERN (Mongo, Express, React, Node)</strong>
+    </div>
+    <div class="cover-card">
+      <small>Security & Auth</small>
+      <strong>JWT + Dual Cookies + Bcrypt (12 Rounds)</strong>
+    </div>
+    <div class="cover-card">
+      <small>File Upload Engine</small>
+      <strong>Multer + Binary Magic-Byte Inspection</strong>
+    </div>
+    <div class="cover-card">
+      <small>Role Architecture</small>
+      <strong>4 Separate Personas (Customer, Driver, Pro, Employer)</strong>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 1: JWT TOKENS -->
+<div class="page-break"></div>
+<h1>1. JWT (JSON Web Tokens) — Where Do They Go & How Do They Work?</h1>
+
+<div class="callout">
+  <strong>Viva Core Question: "JWT token login ke baad kaha ja raha hai? LocalStorage mein ya Cookie mein?"</strong>
+  <p><strong>Answer:</strong> Sevora uses a <strong>Dual-Storage Architecture</strong>. The JWT token is sent from the server both in the JSON body response AND as an HTTP Cookie. The client stores it in <code>localStorage</code> for instant SPA state persistence, and also maintains it in <code>document.cookie</code> so it is inspectable in browser storage and accessible via cookies.</p>
+</div>
+
+<h3>Step-by-Step Journey of a JWT in Sevora</h3>
+
+<div class="diagram-box">
+[Client: React Login Form] 
+       │  POST /api/auth/login { email, password }
+       ▼
+[Backend: Express Server] ──► Validates password using bcrypt.compare()
+       │
+       ├─► Generates JWT using jwt.sign({ userId, role, roles, email })
+       ├─► Sets HTTP Cookie: res.cookie("token", token, { sameSite: "lax", maxAge: 24h })
+       └─► Sends JSON response: { message: "Login successful", token, user }
+       ▼
+[Client: React Application]
+       ├─► localStorage.setItem('sevoraToken', token);  (Saved in Web Storage)
+       ├─► localStorage.setItem('sevoraUser', JSON.stringify(user));
+       └─► document.cookie = `token=${token}; max-age=86400; SameSite=Lax`;
+       ▼
+[Future Protected Requests] 
+       └─► Attached in HTTP Header: Authorization: Bearer &lt;token&gt;
+</div>
+
+<h3>1.1 Where Does the Token Go in the Code?</h3>
+<p>In <code>backend/src/controllers/authController.js</code>, when a user logs in or registers:</p>
+<pre>
+<span class="keyword">const</span> signToken = (user) => {
+  <span class="keyword">const</span> primaryRole = (user.roles && user.roles[0]) || <span class="string">"customer"</span>;
+  <span class="keyword">return</span> jwt.sign(
+    {
+      userId: user._id.toString(),
+      role: primaryRole,
+      roles: user.roles || [primaryRole],
+      email: user.email,
+      name: user.name
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: <span class="string">"1d"</span> }
+  );
+};
+
+<span class="comment">// Inside login / register controller:</span>
+<span class="keyword">const</span> token = signToken(user);
+res.cookie(<span class="string">"token"</span>, token, { maxAge: <span class="number">86400000</span>, httpOnly: <span class="keyword">false</span>, sameSite: <span class="string">"lax"</span> });
+res.cookie(<span class="string">"sevora_token"</span>, token, { maxAge: <span class="number">86400000</span>, httpOnly: <span class="keyword">false</span>, sameSite: <span class="string">"lax"</span> });
+
+<span class="keyword">return</span> res.status(<span class="number">200</span>).json({
+  message: <span class="string">"Login successful"</span>,
+  token,
+  user: publicUser(user)
+});
+</pre>
+
+<p>In <code>frontend/src/App.jsx</code>, upon receiving the response:</p>
+<pre>
+<span class="keyword">const</span> handleLogin = (data) => {
+  <span class="keyword">const</span> user = data?.user;
+  <span class="keyword">const</span> token = data?.token;
+
+  <span class="comment">// 1. Saved in LocalStorage for fast client access & persistent session</span>
+  localStorage.setItem(<span class="string">'sevoraToken'</span>, token);
+  localStorage.setItem(<span class="string">'sevoraUser'</span>, JSON.stringify(user));
+
+  <span class="comment">// 2. Saved in Cookies so it is inspectable in browser settings / DevTools</span>
+  document.cookie = <span class="string">`token=\${token}; path=/; max-age=86400; SameSite=Lax`</span>;
+  document.cookie = <span class="string">`sevora_token=\${token}; path=/; max-age=86400; SameSite=Lax`</span>;
+
+  setCurrentUser(user);
+};
+</pre>
+
+<h3>1.2 How Does the Server Verify the Token?</h3>
+<p>Every protected API request passes through <code>backend/src/middleware/authMiddleware.js</code> in the <code>protect</code> function:</p>
+<pre>
+<span class="keyword">const</span> protect = <span class="keyword">async</span> (req, res, next) => {
+  <span class="keyword">let</span> token = <span class="keyword">null</span>;
+  <span class="keyword">const</span> authHeader = req.headers.authorization;
+
+  <span class="comment">// Check 1: Authorization Header (Bearer &lt;token&gt;)</span>
+  <span class="keyword">if</span> (authHeader && authHeader.startsWith(<span class="string">"Bearer "</span>)) {
+    token = authHeader.split(<span class="string">" "</span>)[<span class="number">1</span>];
+  } 
+  <span class="comment">// Check 2: Fallback to Cookie header</span>
+  <span class="keyword">else if</span> (req.headers.cookie) {
+    <span class="keyword">const</span> match = req.headers.cookie.match(<span class="string">/(?:^|;\s*)(?:token|sevora_token)=([^;]+)/</span>);
+    <span class="keyword">if</span> (match) token = match[<span class="number">1</span>];
+  }
+
+  <span class="keyword">if</span> (!token) <span class="keyword">return</span> res.status(<span class="number">401</span>).json({ message: <span class="string">"authentication is reqd"</span> });
+
+  <span class="keyword">try</span> {
+    <span class="comment">// Cryptographically verifies signature using secret key</span>
+    <span class="keyword">const</span> decoded = jwt.verify(token, process.env.JWT_SECRET);
+    <span class="keyword">const</span> user = <span class="keyword">await</span> User.findById(decoded.userId);
+    
+    <span class="keyword">if</span> (!user || !user.isActive) {
+      <span class="keyword">return</span> res.status(<span class="number">401</span>).json({ message: <span class="string">"invalid token or inactive account"</span> });
+    }
+
+    req.user = user; <span class="comment">// Attached to express request object</span>
+    next();
+  } <span class="keyword">catch</span> (err) {
+    <span class="keyword">return</span> res.status(<span class="number">401</span>).json({ message: <span class="string">"invalid token"</span> });
+  }
+};
+</pre>
+
+<!-- SECTION 2: AUTHENTICATION VS AUTHORIZATION -->
+<div class="page-break"></div>
+<h1>2. Authentication vs Authorization — The Crucial Difference</h1>
+
+<div class="callout-blue">
+  <strong>Viva Concept Summary:</strong>
+  <p><strong>Authentication (AuthN) = Identity ("Who are you?")</strong><br>
+  <strong>Authorization (AuthZ) = Permissions ("What are you allowed to do?")</strong></p>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width: 20%;">Dimension</th>
+      <th style="width: 40%;">Authentication (AuthN)</th>
+      <th style="width: 40%;">Authorization (AuthZ)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Core Question</strong></td>
+      <td>"Who are you? Prove your identity."</td>
+      <td>"What permissions do you have based on your role?"</td>
+    </tr>
+    <tr>
+      <td><strong>Mechanism in Sevora</strong></td>
+      <td>Email + Password verified with <code>bcrypt.compare()</code>, followed by issuing a cryptographically signed JWT.</td>
+      <td>Checking <code>req.user.roles</code> against <code>authorizeRoles("employer", "driver", ...)</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Failure Status Code</strong></td>
+      <td><code>401 Unauthorized</code> (Token is missing, expired, or invalid).</td>
+      <td><code>403 Forbidden</code> (You are logged in, but you don't have permission for this route).</td>
+    </tr>
+    <tr>
+      <td><strong>Sevora Example</strong></td>
+      <td>A customer logs in with <code>customer@sevora.demo</code> and password <code>Password123!</code>. Server says: "Yes, you are user Alex."</td>
+      <td>That customer tries to call <code>POST /api/jobs</code> to post a hiring vacancy. Server says: "You are Alex, but you are a Customer, not an Employer. 403 Forbidden!"</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>2.1 How Authorization is Enforced in Code</h3>
+<p>In <code>backend/src/middleware/authMiddleware.js</code>:</p>
+<pre>
+<span class="keyword">const</span> authorizeRoles = (...allowedRoles) => {
+  <span class="keyword">return</span> (req, res, next) => {
+    <span class="keyword">if</span> (!req.user) {
+      <span class="keyword">return</span> res.status(<span class="number">401</span>).json({ message: <span class="string">"authentication is reqd"</span> });
+    }
+
+    <span class="comment">// Checks if any of the user's roles match the route's allowed roles</span>
+    <span class="keyword">const</span> hasPermission = req.user.roles.some((role) =>
+      allowedRoles.includes(role)
+    );
+
+    <span class="keyword">if</span> (!hasPermission) {
+      <span class="keyword">return</span> res.status(<span class="number">403</span>).json({
+        message: <span class="string">"you dont have permission"</span>
+      });
+    }
+
+    next();
+  };
+};
+</pre>
+
+<h3>2.2 The 3 Distinct Personas in Sevora (Evaluation Requirement)</h3>
+<ol>
+  <li><strong>The person who books the job (Customer):</strong> Role <code>customer</code>. Can call <code>POST /api/bookings</code> and <code>POST /api/reviews</code>. Blocked from posting jobs or uploading licences.</li>
+  <li><strong>The person who does the job (Worker / Driver):</strong> Role <code>provider</code> or <code>driver</code>. Can call <code>POST /api/providers/me/driver-license</code>, accept bookings, and mark trip statuses. Blocked from employer job posting.</li>
+  <li><strong>The person who gives the job (Employer / Recruiter):</strong> Role <code>employer</code>. Can call <code>POST /api/businesses</code>, <code>POST /api/jobs</code>, and <code>GET /api/applications/received</code>. Blocked from worker actions.</li>
+</ol>
+
+<!-- SECTION 3: MULTER & FILE UPLOADS -->
+<div class="page-break"></div>
+<h1>3. Multer & File Upload Internal Working — How Files Travel</h1>
+
+<div class="callout-amber">
+  <strong>Viva Core Question: "Multer kaise kaam karta hai? File browser se backend tak kaise travel karti hai?"</strong>
+  <p><strong>Answer:</strong> Normal HTTP sends text (JSON). When sending a file, the browser encodes the payload as <code>multipart/form-data</code>. The body is streamed in binary chunks divided by boundary strings. Multer intercepts the stream, parses the chunks, writes the file to disk, and injects <code>req.file</code> into the Express route handler.</p>
+</div>
+
+<h3>3.1 How Files Travel Over the Wire (HTTP Multipart Architecture)</h3>
+<div class="diagram-box">
+1. User selects "licence.pdf" in React &lt;input type="file"&gt;
+2. React packs it into FormData:
+   const formData = new FormData();
+   formData.append('license', fileObject);
+
+3. Browser sends HTTP POST with Content-Type Header:
+   Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+4. Raw HTTP Payload traveling over TCP:
+   ------WebKitFormBoundary7MA4YWxkTrZu0gW
+   Content-Disposition: form-data; name="license"; filename="driver_license.pdf"
+   Content-Type: application/pdf
+
+   %PDF-1.4 ... [RAW BINARY BYTES OF THE FILE] ...
+   ------WebKitFormBoundary7MA4YWxkTrZu0gW--
+</div>
+
+<h3>3.2 What Multer Does Internally</h3>
+<ol>
+  <li><strong>Stream Interception:</strong> Multer registers on the Express <code>req</code> stream. It uses an internal streaming parser (based on <code>busboy</code>).</li>
+  <li><strong>Boundary Splitting:</strong> It searches for the <code>boundary</code> delimiter to know where form text ends and binary file streams begin.</li>
+  <li><strong>Disk Storage Engine:</strong> Pipes binary chunks directly to the destination folder (<code>backend/private_uploads/driver_licenses/</code>) rather than loading the whole 5 MB into memory.</li>
+  <li><strong>Attaches Metadata:</strong> Constructs a <code>req.file</code> object containing <code>path</code>, <code>filename</code>, <code>size</code>, <code>mimetype</code>, and passes control to the next middleware via <code>next()</code>.</li>
+</ol>
+
+<h3>3.3 Sevora's Industry-Grade Security: Magic-Byte Inspection</h3>
+<p><strong>Why checking file extension <code>.pdf</code> is NOT secure:</strong> A malicious user can take an executable <code>virus.exe</code> and rename it to <code>licence.pdf</code>. Standard file-extension checks would be fooled!</p>
+<p><strong>How Sevora Solves This:</strong> In <code>backend/src/middleware/uploadDriverLicense.js</code>, Sevora reads the genuine <strong>Binary Magic Bytes</strong> from the file header:</p>
+
+<pre>
+<span class="keyword">async function</span> <span class="function">detectLicenseFileType</span>(filePath) {
+  <span class="keyword">let</span> handle;
+  <span class="keyword">try</span> {
+    handle = <span class="keyword">await</span> fsp.open(filePath, <span class="string">"r"</span>);
+    <span class="keyword">const</span> buffer = Buffer.alloc(<span class="number">8</span>);
+    <span class="keyword">await</span> handle.read(buffer, <span class="number">0</span>, <span class="number">8</span>, <span class="number">0</span>);
+
+    <span class="comment">// 1. PDF files ALWAYS start with '%PDF' (0x25 0x50 0x44 0x46)</span>
+    <span class="keyword">if</span> (buffer.toString(<span class="string">"latin1"</span>, <span class="number">0</span>, <span class="number">4</span>) === <span class="string">"%PDF"</span>) <span class="keyword">return</span> <span class="string">"application/pdf"</span>;
+
+    <span class="comment">// 2. JPEG files ALWAYS start with 0xFF 0xD8 0xFF</span>
+    <span class="keyword">if</span> (buffer[<span class="number">0</span>] === <span class="number">0xff</span> && buffer[<span class="number">1</span>] === <span class="number">0xd8</span> && buffer[<span class="number">2</span>] === <span class="number">0xff</span>) <span class="keyword">return</span> <span class="string">"image/jpeg"</span>;
+
+    <span class="comment">// 3. PNG files ALWAYS start with 0x89 'P' 'N' 'G'</span>
+    <span class="keyword">if</span> (buffer.equals(Buffer.from([<span class="number">0x89</span>, <span class="number">0x50</span>, <span class="number">0x4e</span>, <span class="number">0x47</span>, <span class="number">0x0d</span>, <span class="number">0x0a</span>, <span class="number">0x1a</span>, <span class="number">0x0a</span>]))) <span class="keyword">return</span> <span class="string">"image/png"</span>;
+
+    <span class="keyword">return</span> <span class="keyword">null</span>; <span class="comment">// Fake or unknown file</span>
+  } <span class="keyword">finally</span> {
+    <span class="keyword">if</span> (handle) <span class="keyword">await</span> handle.close();
+  }
+}
+</pre>
+<p>If magic bytes don't match, Sevora immediately calls <code>fs.promises.unlink(filePath)</code> to wipe the fake file off disk and returns <code>400 Bad Request</code>.</p>
+
+<h3>3.4 Secure File Streaming (Private Uploads)</h3>
+<p>Licence files are stored in <code>backend/private_uploads/driver_licenses/</code>. They are <strong>never</strong> served statically. When an authorized driver requests their licence via <code>GET /api/providers/me/driver-license</code>:</p>
+<pre>
+<span class="comment">// Inside providerController.js:</span>
+res.setHeader(<span class="string">"Content-Type"</span>, licence.mimeType);
+res.setHeader(<span class="string">"Content-Disposition"</span>, <span class="string">`inline; filename="\${licence.originalName}"`</span>);
+<span class="keyword">const</span> stream = fs.createReadStream(absoluteFilePath);
+stream.pipe(res); <span class="comment">// Streams directly to browser window / preview card</span>
+</pre>
+
+<!-- SECTION 4: DATABASE SCHEMAS -->
+<div class="page-break"></div>
+<h1>4. Database Connection & Schema Deep Dive</h1>
+
+<div class="callout">
+  <strong>Viva Core Question: "Database kaise connect ho raha hai aur kitne schemas hain?"</strong>
+  <p><strong>Answer:</strong> MongoDB is connected asynchronously using Mongoose via <code>mongoose.connect(process.env.MONGODB_URI)</code> with automatic connection pooling. The schema architecture contains <strong>8 distinct collections</strong> linked via Mongoose <code>ObjectId</code> references (Foreign Keys).</p>
+</div>
+
+<h3>4.1 Database Connection (<code>backend/src/config/db.js</code>)</h3>
+<pre>
+<span class="keyword">const</span> mongoose = require(<span class="string">"mongoose"</span>);
+
+<span class="keyword">const</span> connectDB = <span class="keyword">async</span> () => {
+  <span class="keyword">try</span> {
+    <span class="keyword">const</span> conn = <span class="keyword">await</span> mongoose.connect(process.env.MONGODB_URI);
+    console.log(<span class="string">`MongoDB connected: \${conn.connection.name}`</span>);
+  } <span class="keyword">catch</span> (error) {
+    console.error(<span class="string">`Database connection failed: \${error.message}`</span>);
+    process.exit(<span class="number">1</span>);
+  }
+};
+</pre>
+
+<h3>4.2 Complete Schemas Breakdown</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width: 18%;">Schema / Model</th>
+      <th style="width: 25%;">Primary Fields & Types</th>
+      <th style="width: 27%;">Relationships (References)</th>
+      <th style="width: 30%;">Key Engineering Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>User</strong><br><code>User.js</code></td>
+      <td><code>name</code>: String<br><code>email</code>: String (Unique)<br><code>password</code>: String<br><code>roles</code>: [String]<br><code>phone</code>: String<br><code>city</code>: String<br><code>address</code>: String<br><code>isActive</code>: Boolean</td>
+      <td>Parent model for all system personas.</td>
+      <td>• <code>password</code> has <code>select: false</code> so it is never accidentally returned in queries.<br>• Password hashed with <code>bcryptjs</code> (salt: 12 rounds).</td>
+    </tr>
+    <tr>
+      <td><strong>ServiceProvider</strong><br><code>ServiceProvider.js</code></td>
+      <td><code>providerType</code>: String<br><code>skills</code>: [String]<br><code>serviceCategories</code>: [String]<br><code>serviceAreas</code>: [String]<br><code>basePrice</code>: Number<br><code>availability</code>: String<br><code>driverLicense</code>: Sub-Schema</td>
+      <td><code>user</code> ➔ <code>ref: 'User'</code> (1-to-1)</td>
+      <td>• Sub-document <code>driverLicenseSchema</code> stores filename, MIME type, size, upload timestamp.<br>• Storage filename has <code>select: false</code> for private disk isolation.</td>
+    </tr>
+    <tr>
+      <td><strong>Booking</strong><br><code>Booking.js</code></td>
+      <td><code>bookingType</code>: String<br><code>status</code>: String<br><code>scheduledAt</code>: Date<br><code>durationMinutes</code>: Number<br><code>quotedPrice</code>: Number<br><code>address</code>: String<br><code>city</code>: String<br><code>trip</code>: Sub-Schema</td>
+      <td><code>customer</code> ➔ <code>ref: 'User'</code><br><code>provider</code> ➔ <code>ref: 'ServiceProvider'</code><br><code>service</code> ➔ <code>ref: 'Service'</code></td>
+      <td>• Finite state machine workflow rules prevent invalid transitions (e.g. directly from <code>pending</code> to <code>completed</code>).<br>• Supports both home visits and driver trips.</td>
+    </tr>
+    <tr>
+      <td><strong>Job</strong><br><code>Job.js</code></td>
+      <td><code>title</code>: String<br><code>category</code>: String<br><code>locality</code>: String<br><code>employmentType</code>: String<br><code>salaryMin</code>: Number<br><code>salaryMax</code>: Number<br><code>status</code>: String</td>
+      <td><code>business</code> ➔ <code>ref: 'Business'</code><br><code>postedBy</code> ➔ <code>ref: 'User'</code></td>
+      <td>• Posted only by users with <code>employer</code> role.<br>• Indexed on <code>locality</code> and <code>category</code> for instant search.</td>
+    </tr>
+    <tr>
+      <td><strong>Application</strong><br><code>Application.js</code></td>
+      <td><code>coverLetter</code>: String<br><code>status</code>: String (<code>submitted</code>, <code>shortlisted</code>, <code>rejected</code>, <code>hired</code>)</td>
+      <td><code>job</code> ➔ <code>ref: 'Job'</code><br><code>applicant</code> ➔ <code>ref: 'User'</code></td>
+      <td>• Allows candidates to apply for posted vacancies.<br>• Unique index on <code>(job, applicant)</code> prevents duplicate applications.</td>
+    </tr>
+    <tr>
+      <td><strong>Business</strong><br><code>Business.js</code></td>
+      <td><code>name</code>: String<br><code>description</code>: String<br><code>category</code>: String<br><code>locality</code>: String<br><code>address</code>: String</td>
+      <td><code>owner</code> ➔ <code>ref: 'User'</code></td>
+      <td>• Employer entity required before posting jobs.</td>
+    </tr>
+    <tr>
+      <td><strong>Review</strong><br><code>Review.js</code></td>
+      <td><code>rating</code>: Number (1 to 5)<br><code>comment</code>: String</td>
+      <td><code>booking</code> ➔ <code>ref: 'Booking'</code> (Unique)<br><code>customer</code> ➔ <code>ref: 'User'</code><br><code>provider</code> ➔ <code>ref: 'ServiceProvider'</code></td>
+      <td>• Only customers of completed bookings can leave reviews.<br>• Automatically recalculates average provider star rating.</td>
+    </tr>
+    <tr>
+      <td><strong>Service</strong><br><code>Service.js</code></td>
+      <td><code>name</code>: String<br><code>slug</code>: String<br><code>category</code>: String<br><code>providerType</code>: String<br><code>pricingType</code>: String<br><code>basePrice</code>: Number</td>
+      <td>Catalogue reference for booking appointments.</td>
+      <td>• Seeded with home cleaning, cooking, plumbing, driver services, AC repair, etc.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- SECTION 5: COMPLETE WORKFLOWS & API TESTING -->
+<div class="page-break"></div>
+<h1>5. System Workflows & API Testing Guide</h1>
+
+<h3>5.1 Booking Workflow (Step-by-Step)</h3>
+<div class="diagram-box">
+1. Customer selects a service (e.g. AC Repair) in city "Rajpura"
+2. API POST /api/bookings with scheduledAt & address
+3. Booking Controller executes automated matching:
+   - Queries ServiceProvider where providerType == "home_service" & city matches
+   - Checks overlapping bookings to prevent double-booking
+   - Assigns available provider and creates Booking record with status: "pending"
+4. Matched provider sees appointment in their workspace and clicks "Accept" (status -> "accepted")
+5. Provider starts job (status -> "in_progress")
+6. Provider marks finish (status -> "completed")
+7. Customer rates the appointment (POST /api/reviews with 5 stars)
+</div>
+
+<h3>5.2 How to Test the APIs (Postman / cURL Quick Guide)</h3>
+
+<h4>Step 1: Authenticate to Get JWT Token</h4>
+<pre>
+curl -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "customer@sevora.demo", "password": "Password123!"}'
+</pre>
+<p><strong>Response:</strong> Copy the returned <code>token</code> value.</p>
+
+<h4>Step 2: Access Protected Endpoint Using Bearer Header</h4>
+<pre>
+curl -X GET http://localhost:5000/api/bookings/my \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+</pre>
+
+<h4>Step 3: Test Multer File Upload in Postman</h4>
+<ol>
+  <li>Open Postman ➔ Create a <code>POST</code> request to <code>http://localhost:5000/api/providers/me/driver-license</code>.</li>
+  <li>Under the <strong>Headers</strong> tab: Add <code>Authorization</code> = <code>Bearer &lt;driver_token&gt;</code>.</li>
+  <li>Under the <strong>Body</strong> tab: Select <strong>form-data</strong>.</li>
+  <li>Add Key: <code>license</code> ➔ Change dropdown from <em>Text</em> to <strong>File</strong> ➔ Choose your PDF/JPG file.</li>
+  <li>Click <strong>Send</strong>. Response status <code>200 OK</code> indicates Multer successfully processed and validated the binary file!</li>
+</ol>
+
+<!-- SECTION 6: TOP 25 VIVA QUESTIONS -->
+<div class="page-break"></div>
+<h1>6. Top 25 Viva Questions & High-Scoring Answers</h1>
+
+<div class="qna-card">
+  <div class="q">Q1. Why did you choose the MERN stack for this project?</div>
+  <div class="a">MERN provides a unified JavaScript/JSON environment across the entire stack. React handles the dynamic SnabbIt-inspired responsive UI with component state, Express/Node offers high-throughput asynchronous non-blocking I/O for concurrent booking requests, and MongoDB provides a flexible document schema that easily accommodates nested entities like driver trip details and licence records.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q2. Where is the JWT token stored on the client side, and why?</div>
+  <div class="a">It is stored in <strong>localStorage</strong> (key <code>sevoraToken</code>) for fast single-page app state hydration across reloads, and simultaneously synchronized into <strong>document.cookie</strong> (<code>token</code> and <code>sevora_token</code>) so it is visible in the browser storage inspector and automatically transmitted in standard cookie headers.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q3. What is the difference between 401 Unauthorized and 403 Forbidden?</div>
+  <div class="a"><strong>401 Unauthorized</strong> means Authentication failure—the server doesn't know who you are because the token is missing, expired, or invalid. <strong>403 Forbidden</strong> means Authorization failure—the server knows who you are, but your role lacks permission (e.g. a Customer attempting an Employer-only action).</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q4. How does Multer work internally?</div>
+  <div class="a">Multer is an Express middleware for <code>multipart/form-data</code>. It reads the incoming request stream, parses boundaries dividing text fields from binary file streams, pipes the file stream to disk using its <code>diskStorage</code> engine, assigns unique filenames, and populates <code>req.file</code> with metadata.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q5. Why is checking the file extension (.pdf or .png) not secure during file upload?</div>
+  <div class="a">Anyone can rename a dangerous executable file (e.g. <code>malware.exe</code>) to <code>document.pdf</code>. Checking only the extension or the client-supplied MIME type is easily spoofed. That's why Sevora implements <strong>Magic-Byte Verification</strong>, reading the first 8 bytes of the binary header directly from disk.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q6. What are Magic Bytes in file verification?</div>
+  <div class="a">Magic bytes are the constant unique signature bytes at the very start of a file format. A genuine PDF always starts with <code>%PDF</code> (hex: <code>25 50 44 46</code>), a JPEG starts with <code>FF D8 FF</code>, and a PNG starts with <code>89 50 4E 47</code>. Our <code>detectLicenseFileType</code> function reads these exact bytes.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q7. Why did you separate User and ServiceProvider schemas instead of putting everything into User?</div>
+  <div class="a">Separation of Concerns. 90% of users are customers who don't need fields like trade skills, service areas, base pricing, availability status, or driving licences. By normalizing the database and keeping <code>ServiceProvider</code> in a separate collection with a 1-to-1 reference to <code>User</code>, we keep the user document lean and fast.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q8. How does password hashing work in Sevora?</div>
+  <div class="a">We use <code>bcryptjs</code> with 12 salt rounds. Bcrypt generates a random salt and hashes the password using a key-derivation function. The salt is embedded in the hash, protecting passwords against rainbow-table attacks and brute force. In the Mongoose schema, <code>password</code> is set to <code>select: false</code> so it is never exposed in queries.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q9. How does Sevora prevent booking conflicts (double-booking)?</div>
+  <div class="a">During <code>createBooking</code>, the controller calculates the appointment start time and end time (<code>start + duration</code>). It queries existing active bookings for that provider and checks for timestamp overlap (<code>start &lt; existingEnd &amp;&amp; existingStart &lt; end</code>). If an overlap exists, it automatically skips to the next available provider.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q10. What is CORS and how is it configured in your backend?</div>
+  <div class="a">Cross-Origin Resource Sharing (CORS) is a browser security mechanism that blocks web pages from making requests to a different domain/port. In <code>backend/src/app.js</code>, we use the <code>cors()</code> middleware configured with <code>origin: CLIENT_URL</code> and <code>credentials: true</code> to allow the React app on port 5173 to communicate with the Express API on port 5000.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q11. What is the finite state machine in your Booking workflow?</div>
+  <div class="a">Booking states follow strict transition rules in <code>backend/src/utils/workflowRules.js</code>:
+  <code>pending</code> ➔ <code>accepted</code> ➔ <code>in_progress</code> / <code>driver_arrived</code> ➔ <code>trip_started</code> ➔ <code>completed</code>. Invalid jumps (e.g. pending straight to completed) are rejected with HTTP 400.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q12. How do you handle driving licence document privacy?</div>
+  <div class="a">Uploaded licences are stored in <code>backend/private_uploads/driver_licenses/</code> outside the public web root. There is no public URL to access them. Only the authenticated driver who owns the document can call <code>GET /api/providers/me/driver-license</code>, which verifies ownership and streams the binary file inline.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q13. How does the infinite reviews carousel work on the frontend?</div>
+  <div class="a">Built as a pure CSS marquee in <code>frontend/src/ReviewsCarousel.jsx</code>. It duplicates the testimonials array so content seamlessly loops with <code>@keyframes marquee-scroll</code>. When the user hovers over any card, <code>animation-play-state: paused</code> freezes the track so they can read comfortably.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q14. How are database queries optimized in Mongoose?</div>
+  <div class="a">We use Mongoose <code>.lean()</code> to return plain JavaScript objects instead of heavy Mongoose documents for read-only queries, <code>.select()</code> to retrieve only necessary fields, and MongoDB indexes on frequently queried fields like <code>city</code>, <code>category</code>, and <code>email</code>.</div>
+</div>
+
+<div class="qna-card">
+  <div class="q">Q15. What happens when a user logs out?</div>
+  <div class="a">In <code>App.jsx</code>, <code>handleLogout</code> removes <code>sevoraToken</code> and <code>sevoraUser</code> from <code>localStorage</code>, expires the cookies by setting <code>max-age=0</code>, resets React user state to <code>null</code>, and redirects the view back to the landing page.</div>
+</div>
+
+</body>
+</html>

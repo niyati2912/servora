@@ -3,7 +3,7 @@ import {
   ArrowLeft, UserRound, Phone, MapPin, Mail, LockKeyhole,
   CheckCircle2, ShieldCheck, CarFront, Wrench, Building2,
   CalendarDays, BriefcaseBusiness, LogOut, ChevronRight,
-  Eye, EyeOff, Save, Sparkles, LayoutDashboard, Upload, FileText, AlertCircle, ExternalLink
+  Eye, EyeOff, Save, Sparkles, LayoutDashboard, Upload, FileText, AlertCircle, ExternalLink, Camera
 } from 'lucide-react';
 import { cities } from './data';
 import './role-dashboard.css';
@@ -73,6 +73,39 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
   const [profileError, setProfileError] = useState('');
   const [passwordNotice, setPasswordNotice] = useState('');
   const [passwordError, setPasswordError] = useState('');
+
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUploading(true);
+    setProfileNotice('');
+    setProfileError('');
+    try {
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      const response = await fetch(`${API_BASE}/auth/me/avatar`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Failed to upload profile photo.');
+
+      const updated = data.user || data;
+      const nextUser = { ...user, ...updated };
+      localStorage.setItem('sevoraUser', JSON.stringify(nextUser));
+      onUserUpdated?.(nextUser);
+      setProfileNotice('Profile picture uploaded successfully with Multer!');
+    } catch (err) {
+      setProfileError(err.message || 'Failed to upload profile photo.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
 
   const loadDriverLicense = useCallback(async () => {
     if (!isDriver || !token) return;
@@ -289,20 +322,58 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
         <div className="sev-panel" style={{ marginBottom: '24px', background: 'linear-gradient(135deg, #ffffff 0%, #fff0f6 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <div
-                style={{
-                  width: '64px',
-                  height: '64px',
-                  borderRadius: '50%',
-                  background: activeRoleMeta.color,
-                  color: '#fff',
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontSize: '26px',
-                  fontWeight: 900
-                }}
-              >
-                {(user?.name || 'S').slice(0, 1).toUpperCase()}
+              <div style={{ position: 'relative' }}>
+                <div
+                  style={{
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '50%',
+                    background: activeRoleMeta.color,
+                    color: '#fff',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: '26px',
+                    fontWeight: 900,
+                    overflow: 'hidden',
+                    border: '3px solid #fff',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+                  }}
+                >
+                  {user?.avatar ? (
+                    <img
+                      src={`${API_BASE.replace('/api', '')}${user.avatar}`}
+                      alt={user?.name || 'User'}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    (user?.name || 'S').slice(0, 1).toUpperCase()
+                  )}
+                </div>
+                <label
+                  title="Upload profile photo using Multer"
+                  style={{
+                    position: 'absolute',
+                    bottom: '-2px',
+                    right: '-2px',
+                    background: '#ef438b',
+                    color: '#fff',
+                    borderRadius: '50%',
+                    width: '26px',
+                    height: '26px',
+                    display: 'grid',
+                    placeItems: 'center',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)'
+                  }}
+                >
+                  <Camera size={13} />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarUpload}
+                    style={{ display: 'none' }}
+                  />
+                </label>
               </div>
               <div>
                 <span className="sev-tag" style={{ background: activeRoleMeta.bg, color: activeRoleMeta.color, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -529,6 +600,22 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
               </select>
             </label>
 
+
+            <label className="wide">
+              Profile Photo (Upload with Multer)
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '6px' }}>
+                <label className="sev-file-label" style={{ margin: 0, flex: '1 1 240px' }}>
+                  <Upload size={16} />
+                  <span>{avatarUploading ? 'Uploading with Multer…' : 'Choose photo (JPG, PNG, WEBP up to 5 MB)'}</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarUpload} />
+                </label>
+                {user?.avatar && (
+                  <span style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>
+                    ✓ Photo uploaded
+                  </span>
+                )}
+              </div>
+            </label>
 
             <label className="wide">
               Saved Address

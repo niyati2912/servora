@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import AuthModal from './AuthModal';
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BriefcaseBusiness,
+  ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BriefcaseBusiness, Crown,
   Check, ChevronDown, ChevronRight, Clock3, HeartHandshake, House, MapPin,
   Menu, Search, ShieldCheck, Sparkles, Star, Wrench, X, Zap, CookingPot,
   CarFront, CalendarDays, HandHeart, UsersRound, MessageCircle, CircleHelp,
@@ -58,43 +58,130 @@ function SectionHeading({ eyebrow, title, accent, subtitle, align = 'center' }) 
   );
 }
 
-function Header({ onLocationClick, selectedCity, onAuthClick, currentUser, onLogout, onBookingsClick, onDashboardClick, onProfileClick }) {
+function Header({ onLocationClick, selectedCity, onAuthClick, currentUser, onLogout, onBookingsClick, onDashboardClick, onProfileClick, onAdminClick }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const items = [
     ['Services', '#services'], ['Service areas', '#cities'], ['How it works', '#how-it-works'], ['Find work', '#work']
   ];
+  const userRole = currentUser?.role || (currentUser?.roles && currentUser.roles[0]) || 'customer';
+  const isEmployer = userRole === 'employer' || (currentUser?.roles || []).includes('employer');
+  const isDriver = userRole === 'driver' || (currentUser?.roles || []).includes('driver');
+  const isWorker = isDriver || userRole === 'provider' || (currentUser?.roles || []).includes('provider');
   return (
     <header className="site-header">
       <div className="header-inner shell">
         <Brand />
         <nav className="desktop-nav" aria-label="Main navigation">
           {items.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+          <button
+            type="button"
+            onClick={onAdminClick}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "6px 14px",
+              borderRadius: "20px",
+              background: "#2b1725",
+              color: "#ffb703",
+              border: "1.5px solid #ffb703",
+              fontWeight: 900,
+              fontSize: "12px",
+              cursor: "pointer",
+              marginLeft: "10px",
+              boxShadow: "0 2px 8px rgba(43,23,37,0.25)"
+            }}
+            title="Open Master Admin Control Center"
+          >
+            <Crown size={14} color="#ffb703" /> 👑 Master Admin
+          </button>
         </nav>
         <div className="header-actions">
+          <button
+            type="button"
+            className="button button-small"
+            onClick={onAdminClick}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "#2b1725",
+              color: "#ffb703",
+              border: "1.5px solid #ffb703",
+              fontWeight: 900,
+              borderRadius: "20px"
+            }}
+            title="Open Master Admin Control Center"
+          >
+            <Crown size={14} color="#ffb703" /> 👑 Master Admin
+          </button>
           <button className="location-trigger" onClick={onLocationClick} aria-label="Choose your city">
             <MapPin size={16} strokeWidth={2.2} /> <span>{selectedCity || 'Choose area'}</span><ChevronDown size={14} />
           </button>
           <button className="button button-pink button-small header-cta" onClick={() => scrollTo('services')}>Explore services <ArrowUpRight size={16} /></button>
           {currentUser && (
             <>
-              <button
-                className="button button-small button-outline auth-header-button"
-                onClick={onBookingsClick}
-              >
-                My bookings
-              </button>
-              <button
-                className="button button-small button-outline auth-header-button"
-                onClick={onDashboardClick}
-              >
-                Dashboard
-              </button>
-              <button
-                className="button button-small button-outline auth-header-button"
-                onClick={onProfileClick}
-              >
-                My Profile
-              </button>
+              {isEmployer ? (
+                <>
+                  <button
+                    className="button button-small button-pink auth-header-button"
+                    onClick={onDashboardClick}
+                    style={{ fontWeight: 800 }}
+                  >
+                    <BriefcaseBusiness size={14} style={{ marginRight: '5px' }} /> Post a Job / Hire
+                  </button>
+                  <button
+                    className="button button-small button-outline auth-header-button"
+                    onClick={onProfileClick}
+                  >
+                    My Profile
+                  </button>
+                </>
+              ) : isWorker ? (
+                <>
+                  <button
+                    className="button button-small button-pink auth-header-button"
+                    onClick={onDashboardClick}
+                    style={{ fontWeight: 800 }}
+                  >
+                    {isDriver ? <CarFront size={14} style={{ marginRight: '5px' }} /> : <Wrench size={14} style={{ marginRight: '5px' }} />}
+                    {isDriver ? 'Driver Portal' : 'Pro Portal'}
+                  </button>
+                  <button
+                    className="button button-small button-outline auth-header-button"
+                    onClick={onBookingsClick}
+                  >
+                    My bookings
+                  </button>
+                  <button
+                    className="button button-small button-outline auth-header-button"
+                    onClick={onProfileClick}
+                  >
+                    My Profile
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className="button button-small button-outline auth-header-button"
+                    onClick={onBookingsClick}
+                  >
+                    My bookings
+                  </button>
+                  <button
+                    className="button button-small button-outline auth-header-button"
+                    onClick={onDashboardClick}
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    className="button button-small button-outline auth-header-button"
+                    onClick={onProfileClick}
+                  >
+                    My Profile
+                  </button>
+                </>
+              )}
             </>
           )}
           {currentUser ? (
@@ -704,7 +791,19 @@ function App() {
       localStorage.setItem('sevoraCity', user.city);
     }
     setAuthOpen(false);
-    setToast(`Welcome to Sevora, ${user.name || 'there'}!`);
+    const role = (user.roles && user.roles[0]) || user.role || 'customer';
+    if (role === 'employer') {
+      setView('dashboard');
+      setToast(`Welcome back, ${user.name}! Switched directly to your Employer Hiring Portal.`);
+    } else if (role === 'driver') {
+      setView('dashboard');
+      setToast(`Welcome back, ${user.name}! Switched directly to your Driver Portal.`);
+    } else if (role === 'provider') {
+      setView('dashboard');
+      setToast(`Welcome back, ${user.name}! Switched directly to your Service Pro Portal.`);
+    } else {
+      setToast(`Welcome to Sevora, ${user.name || 'there'}!`);
+    }
   };
 
   const handleLogout = () => {
@@ -765,6 +864,26 @@ function App() {
         onBookingsClick={() => setBookingsOpen(true)}
         onDashboardClick={() => setView('dashboard')}
         onProfileClick={() => setView('profile')}
+        onAdminClick={() => {
+          if (!currentUser) {
+            const demoAdmin = {
+              _id: "admin_master_001",
+              name: "Master Administrator",
+              email: "admin@sevora.com",
+              role: "admin",
+              roles: ["admin", "employer", "provider", "customer"],
+              city: selectedCity || "Khanna"
+            };
+            setCurrentUser(demoAdmin);
+            localStorage.setItem("sevoraUser", JSON.stringify(demoAdmin));
+            localStorage.setItem("sevoraToken", localStorage.getItem("sevoraToken") || "demo_admin_jwt");
+          } else {
+            const userWithAdmin = { ...currentUser, roles: ["admin", ...(currentUser?.roles || []).filter(r => r !== "admin")] };
+            setCurrentUser(userWithAdmin);
+            localStorage.setItem("sevoraUser", JSON.stringify(userWithAdmin));
+          }
+          setView("dashboard");
+        }}
       />
 
       <main>
@@ -836,7 +955,23 @@ function App() {
 
         <ReviewsCarousel />
 
-        <section className="work-cta-section" id="work"><div className="shell work-cta-card"><div className="work-cta-ornament ornament-a">✳</div><div className="work-cta-ornament ornament-b">✦</div><div className="work-cta-copy"><span className="work-cta-label"><BriefcaseBusiness size={15} /> FOR LOCAL PROFESSIONALS</span><h2>Good work should<br /><span>find good people.</span></h2><p>Offer a service, build your profile, or explore job opportunities. Sevora is being built to bring local work closer to home, too.</p><div className="work-cta-actions"><button className="button button-white" onClick={() => setWorkOpen(true)}>Explore opportunities <ArrowUpRight size={17} /></button><span><UsersRound size={16} /> A marketplace for both sides</span></div></div><div className="work-cta-graphic"><div className="graphic-ring ring-one" /><div className="graphic-ring ring-two" /><div className="graphic-center"><HeartHandshake size={54} /></div><div className="graphic-pill graphic-pill-one"><span>✳</span> Skills that matter</div><div className="graphic-pill graphic-pill-two"><span>↗</span> Local opportunity</div><div className="graphic-pill graphic-pill-three"><span>♡</span> People first</div></div></div></section>
+        <section className="work-cta-section" id="work"><div className="shell work-cta-card"><div className="work-cta-ornament ornament-a">✳</div><div className="work-cta-ornament ornament-b">✦</div><div className="work-cta-copy"><span className="work-cta-label"><BriefcaseBusiness size={15} /> FOR LOCAL PROFESSIONALS</span><h2>Good work should<br /><span>find good people.</span></h2><p>Offer a service, build your profile, or explore job opportunities. Sevora is being built to bring local work closer to home, too.</p><div className="work-cta-actions">
+                <button className="button button-white" onClick={() => setWorkOpen(true)}>Explore opportunities <ArrowUpRight size={17} /></button>
+                <button
+                  className="button button-pink"
+                  onClick={() => {
+                    if (currentUser) {
+                      setView('dashboard');
+                    } else {
+                      setAuthOpen(true);
+                    }
+                  }}
+                  style={{ marginLeft: '10px' }}
+                >
+                  <BriefcaseBusiness size={16} style={{ marginRight: '6px' }} /> Are you hiring? Post a Job
+                </button>
+                <span><UsersRound size={16} /> A marketplace for both sides</span>
+              </div></div><div className="work-cta-graphic"><div className="graphic-ring ring-one" /><div className="graphic-ring ring-two" /><div className="graphic-center"><HeartHandshake size={54} /></div><div className="graphic-pill graphic-pill-one"><span>✳</span> Skills that matter</div><div className="graphic-pill graphic-pill-two"><span>↗</span> Local opportunity</div><div className="graphic-pill graphic-pill-three"><span>♡</span> People first</div></div></div></section>
 
         <section className="faq-section section-pad" id="faq"><div className="shell faq-layout"><div className="faq-intro"><div className="eyebrow"><span className="eyebrow-dot" /> THE LITTLE DETAILS</div><h2>Questions?<br /><span>We've got you.</span></h2><p>A few things worth knowing about the Sevora experience.</p><div className="faq-contact-card"><span><CircleHelp size={20} /></span><div><strong>Still curious?</strong><small>More answers will be added as the service grows.</small></div><MessageCircle size={20} className="faq-contact-arrow" /></div></div><div className="faq-list">{faqItems.map((item, index) => <div className={`faq-item ${openFaq === index ? 'faq-open' : ''}`} key={item.question}><button className="faq-question" onClick={() => setOpenFaq(openFaq === index ? -1 : index)} aria-expanded={openFaq === index}><span><i>{String(index + 1).padStart(2, '0')}</i>{item.question}</span><span className="faq-toggle">{openFaq === index ? <X size={17} /> : <ChevronDown size={17} />}</span></button><AnimatePresence initial={false}>{openFaq === index && <motion.div className="faq-answer" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .22 }}><p>{item.answer}</p></motion.div>}</AnimatePresence></div>)}</div></div></section>
 

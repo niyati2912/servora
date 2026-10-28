@@ -3,7 +3,7 @@ import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, CheckCircle2, CircleUserRound,
   FileText, MapPin, Plus, RefreshCw, Save, Search, ShieldCheck, Star,
   UserRound, Wrench, CarFront, LogOut, Upload, Building2, ClipboardList,
-  Phone, Check, X, Clock3
+  Phone, Check, X, Clock3, Camera, Crown, Lock, UsersRound
 } from "lucide-react";
 import { cities } from "./data";
 import "./role-dashboard.css";
@@ -26,19 +26,21 @@ const ROLE_LABELS = {
   customer: "Customer",
   driver: "Driver",
   provider: "Service Provider / Job Seeker",
-  employer: "Employer / Hiring"
+  employer: "Employer / Hiring",
+  admin: "Master Admin"
 };
 
 export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdated }) {
   const token = localStorage.getItem("sevoraToken");
   const roles = user?.roles || ["customer"];
-  const initialRole = roles[0] || "customer";
+  const initialRole = roles.includes("admin") ? "admin" : (roles[0] || "customer");
 
   const [activeRole, setActiveRole] = useState(initialRole);
   const isEmployer = activeRole === "employer";
   const isDriver = activeRole === "driver";
   const isProvider = activeRole === "provider";
   const isCustomer = activeRole === "customer";
+  const isAdmin = activeRole === "admin";
   const isWorker = isDriver || isProvider;
   const workerType = isDriver ? "driver" : "home_service";
 
@@ -88,16 +90,19 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
   const [notice, setNotice] = useState("");
   const [coverLetters, setCoverLetters] = useState({});
   const [jobForm, setJobForm] = useState({ title: "", description: "", category: "Driver", locality: city, employmentType: "part_time", salaryMin: "", salaryMax: "", business: "" });
+  const [showCustomBusiness, setShowCustomBusiness] = useState(false);
+  const [customBiz, setCustomBiz] = useState({ name: "", category: "Local Services", address: user?.address || "", locality: city || "Khanna", description: "" });
   const [businessForm, setBusinessForm] = useState({ name: "", description: "", category: "Local Services", address: "", locality: city });
   const [requestForm, setRequestForm] = useState({ requestType: "home_service", category: "Plumbing", title: "", description: "", locality: city, address: user?.address || "", scheduledAt: futureDate(), estimatedPrice: "", pickup: "", destination: "", tripType: "one_way", vehicleTransmission: "manual" });
   const [bookingForm, setBookingForm] = useState({ serviceId: "", bookingType: "home_service", city, address: user?.address || "", scheduledAt: futureDate(), durationMinutes: "60", serviceDescription: "", pickup: "", destination: "", tripType: "one_way", note: "" });
   const [reviewDrafts, setReviewDrafts] = useState({});
+  const [adminData, setAdminData] = useState({ stats: {}, users: [], jobs: [], bookings: [], requests: [] });
+  const [adminSearch, setAdminSearch] = useState("");
+  const [passwords, setPasswords] = useState({ current: "", newPass: "", confirm: "" });
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
-  useEffect(() => {
-    if (user?.roles?.[0] && user.roles[0] !== activeRole && !roles.includes(activeRole)) {
-      setActiveRole(user.roles[0]);
-    }
-  }, [user?.roles]);
+  // Role switching is handled explicitly by switchActiveRole
 
   const api = useCallback(async (path, options = {}) => {
     const headers = { ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) };
@@ -118,6 +123,9 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
       ["myRequests", "/service-requests/my", (d) => setMyRequests(d.requests || [])],
       ["services", "/services?limit=100", (d) => setServices(d.services || [])]
     ];
+        if (isAdmin) {
+      tasks.push(["adminData", "/admin/overview", (d) => setAdminData(d)]);
+    }
     if (isEmployer) {
       tasks.push(["businesses", "/businesses/my", (d) => {
         const list = d.businesses || []; setBusinesses(list);
@@ -184,6 +192,84 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
     }, `Switched to ${ROLE_LABELS[newRole]} workspace.`);
   }
 
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  async function handleAvatarUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUploading(true);
+    setError("");
+    setNotice("");
+    try {
+      const formData = new FormData();
+      formData.append("avatar", file);
+
+      const res = await fetch(`${API_BASE}/auth/me/avatar`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Failed to upload profile photo.");
+
+      const updated = data.user || data;
+      const nextUser = { ...user, ...updated };
+      localStorage.setItem("sevoraUser", JSON.stringify(nextUser));
+      onUserUpdated?.(nextUser);
+      setNotice("Profile photo uploaded successfully via Multer!");
+    } catch (err) {
+      setError(err.message || "Failed to upload profile photo.");
+    } finally {
+      setAvatarUploading(false);
+      e.target.value = "";
+    }
+  }
+
+    async function switchActiveRole(newRole) {
+    setActiveRole(newRole);
+    if (newRole === "admin") {
+      setTab("admin-overview");
+    } else if (newRole === "employer") {
+      setTab("overview");
+    } else if (newRole === "provider") {
+      setTab("jobs");
+    } else {
+      setTab("overview");
+    }
+    try {
+      const res = await api("/auth/me", { method: "PATCH", body: JSON.stringify({ role: newRole }) });
+      const updated = res.user || res;
+      const nextUser = { ...user, ...updated, role: newRole, roles: [newRole, ...(user?.roles || []).filter(r => r !== newRole)] };
+      localStorage.setItem("sevoraUser", JSON.stringify(nextUser));
+      onUserUpdated?.(nextUser);
+    } catch (e) {
+      console.log("Role switched locally:", newRole);
+    }
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    setPasswordNotice("");
+    setPasswordError("");
+    if (passwords.newPass.length < 8) {
+      setPasswordError("New password must be at least 8 characters long.");
+      return;
+    }
+    if (passwords.newPass !== passwords.confirm) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+    await runAction("password", async () => {
+      await api("/auth/password", {
+        method: "PATCH",
+        body: JSON.stringify({ currentPassword: passwords.current, newPassword: passwords.newPass })
+      });
+      setPasswordNotice("Password updated successfully!");
+      setPasswords({ current: "", newPass: "", confirm: "" });
+    }, "Password updated successfully!");
+  }
+
   async function saveProfile(e) {
     e.preventDefault();
     await runAction("profile", async () => {
@@ -232,16 +318,87 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
     }, "Business added successfully.");
   }
 
+    async function quickCreateBusiness() {
+    await runAction("quick-business", async () => {
+      const employerName = user?.name ? `${user.name}'s Hiring Profile` : "Local Employer Profile";
+      const payload = {
+        name: employerName,
+        category: jobForm.category || "Local Services",
+        locality: jobForm.locality || city || "Khanna",
+        address: user?.address || `Main Area, ${jobForm.locality || city || "Khanna"}`,
+        description: `Direct hiring profile for ${user?.name || "Employer"}`
+      };
+      const data = await api("/businesses", { method: "POST", body: JSON.stringify(payload) });
+      const business = data.business;
+      if (business?._id) {
+        setBusinesses(prev => [business, ...prev]);
+        setJobForm(p => ({ ...p, business: business._id }));
+      }
+    }, "Employer profile created & selected! You can now publish your job.");
+  }
+
+  async function saveCustomBusiness() {
+    if (!customBiz.name?.trim()) { setError("Please enter a business or employer name."); return; }
+    await runAction("custom-business", async () => {
+      const payload = {
+        name: customBiz.name.trim(),
+        category: customBiz.category || jobForm.category || "Local Services",
+        locality: customBiz.locality || jobForm.locality || city || "Khanna",
+        address: customBiz.address?.trim() || user?.address || `Main Area, ${customBiz.locality || city}`,
+        description: customBiz.description || `Hiring profile for ${customBiz.name}`
+      };
+      const data = await api("/businesses", { method: "POST", body: JSON.stringify(payload) });
+      const business = data.business;
+      if (business?._id) {
+        setBusinesses(prev => [business, ...prev]);
+        setJobForm(p => ({ ...p, business: business._id }));
+        setShowCustomBusiness(false);
+      }
+    }, "Business created & selected successfully!");
+  }
+
   async function postJob(e) {
     e.preventDefault();
-    if (!jobForm.business) { setError("Create or select a business before posting a job."); setTab("business"); return; }
+    let selectedBusinessId = jobForm.business;
+
+    // Auto-create fallback if no business is selected yet
+    if (!selectedBusinessId) {
+      if (businesses.length > 0) {
+        selectedBusinessId = businesses[0]._id;
+        setJobForm(p => ({ ...p, business: selectedBusinessId }));
+      } else {
+        const employerName = user?.name ? `${user.name}'s Hiring Profile` : "Local Employer Profile";
+        const autoPayload = {
+          name: employerName,
+          category: jobForm.category || "Local Services",
+          locality: jobForm.locality || city || "Khanna",
+          address: user?.address || `Main Area, ${jobForm.locality || city || "Khanna"}`,
+          description: `Direct hiring profile for ${user?.name || "Employer"}`
+        };
+        const bizData = await api("/businesses", { method: "POST", body: JSON.stringify(autoPayload) });
+        const newBiz = bizData.business;
+        if (newBiz?._id) {
+          selectedBusinessId = newBiz._id;
+          setBusinesses(prev => [newBiz, ...prev]);
+          setJobForm(p => ({ ...p, business: newBiz._id }));
+        }
+      }
+    }
+
+    if (!selectedBusinessId) {
+      setError("Please create or select a business before posting a job.");
+      return;
+    }
+
     await runAction("post-job", async () => {
       await api("/jobs", { method: "POST", body: JSON.stringify({
-        ...jobForm, salaryMin: jobForm.salaryMin === "" ? undefined : Number(jobForm.salaryMin),
+        ...jobForm,
+        business: selectedBusinessId,
+        salaryMin: jobForm.salaryMin === "" ? undefined : Number(jobForm.salaryMin),
         salaryMax: jobForm.salaryMax === "" ? undefined : Number(jobForm.salaryMax)
       }) });
-      setJobForm(p => ({ ...p, title: "", description: "", salaryMin: "", salaryMax: "" }));
-    }, "Job posted successfully.");
+      setJobForm(p => ({ ...p, title: "", description: "", salaryMin: "", salaryMax: "", business: selectedBusinessId }));
+    }, "Job posted successfully! It is now visible to candidates in Find Jobs.");
   }
 
   async function applyToJob(job) {
@@ -323,11 +480,22 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
 
   // Define role-specific navigation menus
   const nav = useMemo(() => {
+    if (isAdmin) {
+      return [
+        ["admin-overview", "System Overview", Crown],
+        ["admin-users", "All Registered Users", UsersRound],
+        ["admin-jobs", "All Platform Jobs", BriefcaseBusiness],
+        ["admin-bookings", "All Bookings", CalendarClock],
+        ["admin-requests", "All Customer Requests", FileText],
+        ["profile", "Personal Profile", UserRound]
+      ];
+    }
     if (isDriver) {
       return [
         ["overview", "Driver Overview", CircleUserRound],
         ["activity", "Ride Bookings & Trips", CarFront],
         ["requests", "Available Ride Requests", CalendarClock],
+        ["jobs", "Find Jobs", BriefcaseBusiness],
         ["worker", "Driver Licence & Profile", Upload],
         ["profile", "Personal Profile", UserRound]
       ];
@@ -349,6 +517,7 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
         ["business", "My Business", Building2],
         ["post-job", "Post a Job", Plus],
         ["applicants", "Review Applicants", ClipboardList],
+        ["jobs", "Job Seeker View (Live)", BriefcaseBusiness],
         ["profile", "Personal Profile", UserRound]
       ];
     }
@@ -358,9 +527,10 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
       ["activity", "My Bookings", CalendarClock],
       ["book", "Book a Service", Plus],
       ["post-request", "Request a Worker", FileText],
+      ["jobs", "Explore Jobs", BriefcaseBusiness],
       ["profile", "Personal Profile", UserRound]
     ];
-  }, [isDriver, isProvider, isEmployer]);
+  }, [isAdmin, isDriver, isProvider, isEmployer]);
 
   const tabLabel = nav.find(n => n[0] === tab)?.[1] || "Dashboard";
   const currentUserCity = city || "Choose city";
@@ -384,27 +554,137 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
           </button>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <div className="sev-dash-location" title="Switch your primary city">
-            <MapPin size={16}/>
+            <MapPin size={15}/>
             <select aria-label="Current city" value={city} onChange={e => { setCity(e.target.value); setFilterCity(e.target.value); setProfile(p => ({ ...p, city: e.target.value })); localStorage.setItem("sevoraCity", e.target.value); }}>
               <option value="">Choose city</option>
               {cities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
             </select>
           </div>
 
-          <span className="sev-tag" style={{ background: "#fff0f6", color: "#c72e74", fontWeight: 800, padding: "7px 14px", borderRadius: "20px", border: "1px solid #f8d7e6", fontSize: "11px" }}>
-            {ROLE_LABELS[activeRole] || pretty(activeRole)} Workspace
-          </span>
+          <nav className="sev-dash-top-navbar" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <button
+              type="button"
+              onClick={() => switchActiveRole("admin")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "10px",
+                border: activeRole === "admin" ? "2px solid #2b1725" : "1.5px solid #2b1725",
+                background: activeRole === "admin" ? "#2b1725" : "#fffbfd",
+                color: activeRole === "admin" ? "#ffb703" : "#2b1725",
+                fontWeight: 800,
+                fontSize: "12px",
+                cursor: "pointer",
+                boxShadow: activeRole === "admin" ? "0 4px 12px rgba(43,23,37,0.25)" : "none"
+              }}
+            >
+              <Crown size={14} color={activeRole === "admin" ? "#ffb703" : "#7952b3"} />
+              Master Admin
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchActiveRole("employer")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "10px",
+                border: activeRole === "employer" ? "2px solid #ef438b" : "1px solid #ead9e3",
+                background: activeRole === "employer" ? "#ef438b" : "#ffffff",
+                color: activeRole === "employer" ? "#ffffff" : "#4a3543",
+                fontWeight: 800,
+                fontSize: "12px",
+                cursor: "pointer"
+              }}
+            >
+              <BriefcaseBusiness size={14} />
+              Employer
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchActiveRole("provider")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "10px",
+                border: activeRole === "provider" ? "2px solid #ef438b" : "1px solid #ead9e3",
+                background: activeRole === "provider" ? "#ef438b" : "#ffffff",
+                color: activeRole === "provider" ? "#ffffff" : "#4a3543",
+                fontWeight: 800,
+                fontSize: "12px",
+                cursor: "pointer"
+              }}
+            >
+              <Wrench size={14} />
+              Job Seeker
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchActiveRole("driver")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "10px",
+                border: activeRole === "driver" ? "2px solid #ef438b" : "1px solid #ead9e3",
+                background: activeRole === "driver" ? "#ef438b" : "#ffffff",
+                color: activeRole === "driver" ? "#ffffff" : "#4a3543",
+                fontWeight: 800,
+                fontSize: "12px",
+                cursor: "pointer"
+              }}
+            >
+              <CarFront size={14} />
+              Driver
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchActiveRole("customer")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "10px",
+                border: activeRole === "customer" ? "2px solid #ef438b" : "1px solid #ead9e3",
+                background: activeRole === "customer" ? "#ef438b" : "#ffffff",
+                color: activeRole === "customer" ? "#ffffff" : "#4a3543",
+                fontWeight: 800,
+                fontSize: "12px",
+                cursor: "pointer"
+              }}
+            >
+              <CircleUserRound size={14} />
+              Customer
+            </button>
+          </nav>
         </div>
 
-        <div className="sev-dash-user">
-          <span className="sev-avatar">{(user?.name || "S").slice(0,1).toUpperCase()}</span>
+        <div className="sev-dash-user" style={{ cursor: "pointer" }} onClick={() => setTab("profile")} title="Click to view and edit Profile Photo">
+          <span className="sev-avatar" style={{ overflow: "hidden", display: "grid", placeItems: "center" }}>
+            {user?.avatar ? (
+              <img src={`${API_BASE.replace('/api', '')}${user.avatar}`} alt="Avatar" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+            ) : (
+              (user?.name || "S").slice(0,1).toUpperCase()
+            )}
+          </span>
           <span>
             <strong>{user?.name || "User"}</strong>
             <small>{ROLE_LABELS[activeRole] || pretty(activeRole)}</small>
           </span>
-          <button className="sev-icon-button" onClick={onLogout} title="Log out">
+          <button className="sev-icon-button" onClick={(e) => { e.stopPropagation(); onLogout(); }} title="Log out">
             <LogOut size={17}/>
           </button>
         </div>
@@ -420,6 +700,52 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
           >
             <ArrowLeft size={16}/> Back to Sevora Home
           </button>
+
+          {/* MASTER ROLE SWITCHER */}
+          <div style={{
+            padding: "10px",
+            background: "#fff0f6",
+            borderRadius: "14px",
+            border: "1px solid #f8d7e6",
+            marginBottom: "14px"
+          }}>
+            <p style={{ margin: "0 0 6px 4px", fontSize: "10px", fontWeight: 800, color: "#9b3f6f", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              Switch Dashboard Mode
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "4px" }}>
+              {[
+                ["employer", "💼 Employer / Hiring", BriefcaseBusiness],
+                ["provider", "🛠️ Job Seeker / Worker", Wrench],
+                ["driver", "🚗 Driver Workspace", CarFront],
+                ["customer", "🏠 Customer Home", CircleUserRound],
+                ["admin", "👑 Master Admin Portal", Crown]
+              ].map(([r, label, Icon]) => (
+                <button
+                  type="button"
+                  key={r}
+                  onClick={() => switchActiveRole(r)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "7px 10px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: activeRole === r ? "#ef438b" : "transparent",
+                    color: activeRole === r ? "#ffffff" : "#6e4f62",
+                    fontSize: "11px",
+                    fontWeight: activeRole === r ? 800 : 600,
+                    cursor: "pointer",
+                    textAlign: "left",
+                    transition: "all 0.15s ease"
+                  }}
+                >
+                  <Icon size={13} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
           <p className="sev-eyebrow">{ROLE_LABELS[activeRole]?.toUpperCase()} WORKSPACE</p>
           {nav.map(([key, label, Icon]) => (
@@ -465,6 +791,300 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
 
           {error && <div className="sev-alert sev-alert-error">{error}</div>}
           {notice && <div className="sev-alert sev-alert-success"><CheckCircle2 size={17}/>{notice}</div>}
+
+          {/* ADMIN OVERVIEW */}
+          {tab === "admin-overview" && (
+            <section className="sev-dash-section">
+              <div style={{
+                padding: "20px",
+                borderRadius: "16px",
+                background: "linear-gradient(135deg, #2b1725 0%, #4a213b 100%)",
+                color: "#ffffff",
+                marginBottom: "16px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "16px"
+              }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                    <Crown size={22} color="#ffb703" />
+                    <h2 style={{ margin: 0, fontSize: "22px", fontWeight: 900, color: "#ffffff" }}>
+                      Sevora Master Admin Control Center
+                    </h2>
+                    <span className="sev-tag" style={{ background: "#ffb703", color: "#2b1725", fontWeight: 900 }}>
+                      System Master
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: "13px", color: "#f8d7e6" }}>
+                    Full platform visibility: monitor all users, posted jobs, active appointments, and customer bookings in real-time.
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button className="sev-button sev-button-primary" onClick={loadAll}>
+                    <RefreshCw size={14} /> Refresh Live Data
+                  </button>
+                </div>
+              </div>
+
+              {/* 5 KPI Stat Cards */}
+              <div className="sev-stat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                <article style={{ borderTop: "3px solid #ef438b" }}>
+                  <span>Total Users</span>
+                  <strong>{adminData.stats?.totalUsers || adminData.users?.length || 0}</strong>
+                  <small>Registered accounts</small>
+                </article>
+                <article style={{ borderTop: "3px solid #7952b3" }}>
+                  <span>Platform Jobs</span>
+                  <strong>{adminData.stats?.totalJobs || adminData.jobs?.length || 0}</strong>
+                  <small>Active & closed vacancies</small>
+                </article>
+                <article style={{ borderTop: "3px solid #00b4d8" }}>
+                  <span>All Bookings</span>
+                  <strong>{adminData.stats?.totalBookings || adminData.bookings?.length || 0}</strong>
+                  <small>Service appointments</small>
+                </article>
+                <article style={{ borderTop: "3px solid #e76f51" }}>
+                  <span>Businesses</span>
+                  <strong>{adminData.stats?.totalBusinesses || 0}</strong>
+                  <small>Registered employers</small>
+                </article>
+                <article style={{ borderTop: "3px solid #2a9d8f" }}>
+                  <span>Service Requests</span>
+                  <strong>{adminData.stats?.totalRequests || adminData.requests?.length || 0}</strong>
+                  <small>Community requests</small>
+                </article>
+              </div>
+
+              {/* Split Quick Views: Recent Jobs & Recent Bookings */}
+              <div className="sev-dash-cards">
+                <div className="sev-panel">
+                  <div className="sev-panel-head">
+                    <h3>Recent Platform Jobs</h3>
+                    <button className="sev-button sev-button-outline" onClick={() => setTab("admin-jobs")}>
+                      View All ({adminData.jobs?.length || 0})
+                    </button>
+                  </div>
+                  <div className="sev-list">
+                    {(adminData.jobs || []).slice(0, 4).map(j => (
+                      <article className="sev-item-card" key={j._id} style={{ padding: "12px 16px" }}>
+                        <div className="sev-item-top">
+                          <span className="sev-tag">{pretty(j.status)}</span>
+                          <small>{j.locality}</small>
+                        </div>
+                        <h4 style={{ margin: "6px 0 2px", fontSize: "14px" }}>{j.title}</h4>
+                        <p style={{ margin: 0, fontSize: "11px", color: "#8d7886" }}>
+                          Posted by {j.postedBy?.name || "Employer"} · {j.business?.name || "Business"} · {money(j.salaryMin)}{j.salaryMax ? ` – ${money(j.salaryMax)}` : ""}
+                        </p>
+                      </article>
+                    ))}
+                    {!adminData.jobs?.length && <p className="sev-muted">No jobs posted yet.</p>}
+                  </div>
+                </div>
+
+                <div className="sev-panel">
+                  <div className="sev-panel-head">
+                    <h3>Recent Bookings & Appointments</h3>
+                    <button className="sev-button sev-button-outline" onClick={() => setTab("admin-bookings")}>
+                      View All ({adminData.bookings?.length || 0})
+                    </button>
+                  </div>
+                  <div className="sev-list">
+                    {(adminData.bookings || []).slice(0, 4).map(b => (
+                      <article className="sev-item-card" key={b._id} style={{ padding: "12px 16px" }}>
+                        <div className="sev-item-top">
+                          <span className="sev-tag" style={{ background: "#edfbf4", color: "#187653" }}>{pretty(b.status)}</span>
+                          <small>{new Date(b.scheduledAt).toLocaleDateString()}</small>
+                        </div>
+                        <h4 style={{ margin: "6px 0 2px", fontSize: "14px" }}>{b.service?.name || "Service Booking"}</h4>
+                        <p style={{ margin: 0, fontSize: "11px", color: "#8d7886" }}>
+                          Customer: {b.customer?.name || "User"} · {b.customer?.phone || ""} · Total: {money(b.totalPrice)}
+                        </p>
+                      </article>
+                    ))}
+                    {!adminData.bookings?.length && <p className="sev-muted">No bookings recorded yet.</p>}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* ADMIN ALL USERS */}
+          {tab === "admin-users" && (
+            <section className="sev-panel">
+              <div className="sev-panel-head">
+                <div>
+                  <h2>All Registered Platform Users</h2>
+                  <p className="sev-muted">Total of {adminData.users?.length || 0} user accounts on Sevora.</p>
+                </div>
+                <div style={{ display: "flex", gap: "10px" }}>
+                  <input
+                    placeholder="Search name, email, city..."
+                    value={adminSearch}
+                    onChange={e => setAdminSearch(e.target.value)}
+                    style={{ minWidth: "220px", padding: "8px 12px", borderRadius: "10px", border: "1px solid #ead9e3", fontSize: "12px" }}
+                  />
+                </div>
+              </div>
+              <div className="sev-list">
+                {(adminData.users || [])
+                  .filter(u => `${u.name} ${u.email} ${u.city} ${u.phone} ${(u.roles || []).join(' ')}`.toLowerCase().includes(adminSearch.toLowerCase()))
+                  .map(u => (
+                    <article className="sev-item-card" key={u._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+                        <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#ffe4ef", color: "#bd2f70", display: "grid", placeItems: "center", fontWeight: 800, fontSize: "16px", overflow: "hidden" }}>
+                          {u.avatar ? (
+                            <img src={`${API_BASE.replace('/api', '')}${u.avatar}`} alt={u.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          ) : (
+                            (u.name || "U").slice(0, 1).toUpperCase()
+                          )}
+                        </div>
+                        <div>
+                          <h3 style={{ margin: 0, fontSize: "15px" }}>{u.name}</h3>
+                          <p style={{ margin: "2px 0 0", fontSize: "11px", color: "#8d7886" }}>
+                            {u.email} · {u.phone || "No phone"} · {u.city || "No city specified"}
+                          </p>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        {(u.roles || ["customer"]).map(r => (
+                          <span key={r} className="sev-tag" style={{ background: r === "admin" ? "#2b1725" : r === "employer" ? "#fff0f6" : "#f1edff", color: r === "admin" ? "#ffffff" : r === "employer" ? "#c72e74" : "#7952b3" }}>
+                            {r.toUpperCase()}
+                          </span>
+                        ))}
+                        <small style={{ color: "#a08b99", fontSize: "10px" }}>
+                          Joined {new Date(u.createdAt).toLocaleDateString()}
+                        </small>
+                      </div>
+                    </article>
+                  ))}
+                {!adminData.users?.length && <Empty message="No registered users found." />}
+              </div>
+            </section>
+          )}
+
+          {/* ADMIN ALL JOBS */}
+          {tab === "admin-jobs" && (
+            <section className="sev-panel">
+              <div className="sev-panel-head">
+                <div>
+                  <h2>All Platform Job Listings</h2>
+                  <p className="sev-muted">Manage and audit all jobs posted by employers.</p>
+                </div>
+                <input
+                  placeholder="Filter jobs by title, trade, employer..."
+                  value={adminSearch}
+                  onChange={e => setAdminSearch(e.target.value)}
+                  style={{ minWidth: "220px", padding: "8px 12px", borderRadius: "10px", border: "1px solid #ead9e3", fontSize: "12px" }}
+                />
+              </div>
+              <div className="sev-list">
+                {(adminData.jobs || [])
+                  .filter(j => `${j.title} ${j.category} ${j.locality} ${j.postedBy?.name} ${j.business?.name}`.toLowerCase().includes(adminSearch.toLowerCase()))
+                  .map(j => (
+                    <article className="sev-item-card" key={j._id}>
+                      <div className="sev-item-top">
+                        <span className="sev-tag">{pretty(j.status)}</span>
+                        <small>Posted {new Date(j.createdAt).toLocaleDateString()}</small>
+                      </div>
+                      <h3>{j.title}</h3>
+                      <p>{j.description}</p>
+                      <div className="sev-item-meta">
+                        <span><Building2 size={14} />{j.business?.name || "Employer Business"}</span>
+                        <span><MapPin size={14} />{j.locality}</span>
+                        <span><UserRound size={14} />Posted by: {j.postedBy?.name || "User"} ({j.postedBy?.email})</span>
+                        <strong>{money(j.salaryMin)}{j.salaryMax ? ` – ${money(j.salaryMax)}` : ""}</strong>
+                      </div>
+                    </article>
+                  ))}
+                {!adminData.jobs?.length && <Empty message="No platform jobs posted yet." />}
+              </div>
+            </section>
+          )}
+
+          {/* ADMIN ALL BOOKINGS */}
+          {tab === "admin-bookings" && (
+            <section className="sev-panel">
+              <div className="sev-panel-head">
+                <div>
+                  <h2>All Bookings & Service Appointments</h2>
+                  <p className="sev-muted">Track customer appointments and assigned workers across Sevora.</p>
+                </div>
+                <input
+                  placeholder="Filter by customer, service, city..."
+                  value={adminSearch}
+                  onChange={e => setAdminSearch(e.target.value)}
+                  style={{ minWidth: "220px", padding: "8px 12px", borderRadius: "10px", border: "1px solid #ead9e3", fontSize: "12px" }}
+                />
+              </div>
+              <div className="sev-list">
+                {(adminData.bookings || [])
+                  .filter(b => `${b.service?.name} ${b.customer?.name} ${b.customer?.phone} ${b.city} ${b.status}`.toLowerCase().includes(adminSearch.toLowerCase()))
+                  .map(b => (
+                    <article className="sev-item-card" key={b._id}>
+                      <div className="sev-item-top">
+                        <span className="sev-tag" style={{ background: b.status === "completed" ? "#edfbf4" : "#fff7e8", color: b.status === "completed" ? "#187653" : "#875d19" }}>
+                          {pretty(b.status)}
+                        </span>
+                        <small>Scheduled: {new Date(b.scheduledAt).toLocaleString()}</small>
+                      </div>
+                      <h3>{b.service?.name || "Service Appointment"}</h3>
+                      <div className="sev-item-meta">
+                        <span><UserRound size={14} />Customer: {b.customer?.name || "User"} ({b.customer?.phone || "No phone"})</span>
+                        <span><MapPin size={14} />{b.city}</span>
+                        <span><Clock3 size={14} />{b.durationMinutes || 60} mins</span>
+                        <strong>{money(b.totalPrice)}</strong>
+                      </div>
+                      {b.provider && (
+                        <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#6e4f62" }}>
+                          Assigned Worker: <strong>{b.provider.name}</strong> ({b.provider.phone})
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                {!adminData.bookings?.length && <Empty message="No bookings recorded yet." />}
+              </div>
+            </section>
+          )}
+
+          {/* ADMIN ALL REQUESTS */}
+          {tab === "admin-requests" && (
+            <section className="sev-panel">
+              <div className="sev-panel-head">
+                <div>
+                  <h2>All Customer Service Requests</h2>
+                  <p className="sev-muted">Community posted tasks and worker assignments.</p>
+                </div>
+                <input
+                  placeholder="Filter requests..."
+                  value={adminSearch}
+                  onChange={e => setAdminSearch(e.target.value)}
+                  style={{ minWidth: "220px", padding: "8px 12px", borderRadius: "10px", border: "1px solid #ead9e3", fontSize: "12px" }}
+                />
+              </div>
+              <div className="sev-list">
+                {(adminData.requests || [])
+                  .filter(r => `${r.title} ${r.customer?.name} ${r.locality} ${r.category}`.toLowerCase().includes(adminSearch.toLowerCase()))
+                  .map(r => (
+                    <article className="sev-item-card" key={r._id}>
+                      <div className="sev-item-top">
+                        <span className="sev-tag">{pretty(r.status)}</span>
+                        <small>{new Date(r.scheduledAt).toLocaleString()}</small>
+                      </div>
+                      <h3>{r.title}</h3>
+                      <p>{r.description}</p>
+                      <div className="sev-item-meta">
+                        <span><UserRound size={14} />By: {r.customer?.name || "User"}</span>
+                        <span><MapPin size={14} />{r.locality}</span>
+                        {r.estimatedPrice && <strong>{money(r.estimatedPrice)}</strong>}
+                      </div>
+                    </article>
+                  ))}
+                {!adminData.requests?.length && <Empty message="No service requests found." />}
+              </div>
+            </section>
+          )}
 
           {/* OVERVIEW TAB */}
           {tab === "overview" && (
@@ -799,8 +1419,113 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
           {/* PERSONAL PROFILE TAB */}
           {tab === "profile" && (
             <section className="sev-panel">
-              <h2>Personal Details & Settings</h2>
-              <p className="sev-muted">Update your contact details and default location.</p>
+              <div style={{ marginBottom: "20px" }}>
+                <h2>Personal Details & Settings</h2>
+                <p className="sev-muted">Update your profile photo, contact details, and location.</p>
+              </div>
+
+              {/* PROFILE PHOTO UPLOAD CARD (MULTER) */}
+              <div style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "24px",
+                padding: "20px",
+                background: "linear-gradient(135deg, #fff5f9 0%, #ffffff 100%)",
+                borderRadius: "16px",
+                border: "1px solid #f8d7e6",
+                marginBottom: "24px",
+                flexWrap: "wrap"
+              }}>
+                <div style={{ position: "relative", width: "88px", height: "88px", flexShrink: 0 }}>
+                  <div style={{
+                    width: "88px",
+                    height: "88px",
+                    borderRadius: "50%",
+                    overflow: "hidden",
+                    border: "3px solid #ef438b",
+                    boxShadow: "0 6px 16px rgba(239, 67, 139, 0.2)",
+                    background: "#ffe4ef",
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: "32px",
+                    fontWeight: 900,
+                    color: "#bd2f70"
+                  }}>
+                    {user?.avatar ? (
+                      <img
+                        src={`${API_BASE.replace('/api', '')}${user.avatar}`}
+                        alt={user?.name || "User Avatar"}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      (user?.name || "S").slice(0, 1).toUpperCase()
+                    )}
+                  </div>
+                  <label
+                    title="Change profile photo via Multer"
+                    style={{
+                      position: "absolute",
+                      bottom: "-2px",
+                      right: "-2px",
+                      background: "#ef438b",
+                      color: "#fff",
+                      width: "30px",
+                      height: "30px",
+                      borderRadius: "50%",
+                      display: "grid",
+                      placeItems: "center",
+                      cursor: "pointer",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.25)"
+                    }}
+                  >
+                    <Camera size={15} />
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleAvatarUpload}
+                      disabled={avatarUploading}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                </div>
+
+                <div style={{ flex: "1 1 250px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                    <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#291a25" }}>
+                      Profile Photo
+                    </h3>
+                    <span className="sev-tag" style={{ background: "#ffe8f2", color: "#c72e74", fontSize: "10px" }}>
+                      Multer Upload
+                    </span>
+                  </div>
+                  <p style={{ margin: "4px 0 12px", fontSize: "12px", color: "#8d7886", lineHeight: 1.5 }}>
+                    Upload a JPG, PNG, or WEBP image (max 3MB). Stored on backend via Multer disk storage.
+                  </p>
+                  <label
+                    className="sev-button sev-button-primary"
+                    style={{
+                      cursor: avatarUploading ? "wait" : "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      padding: "8px 16px",
+                      fontSize: "12px",
+                      fontWeight: 700
+                    }}
+                  >
+                    <Camera size={15} />
+                    {avatarUploading ? "Uploading with Multer..." : "Choose Profile Photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleAvatarUpload}
+                      disabled={avatarUploading}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                </div>
+              </div>
+
               <form className="sev-form-grid" onSubmit={saveProfile}>
                 <label>Full name<input required value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}/></label>
                 <label>Email address<input disabled value={user?.email || ""} style={{ background: "#f8f5f7" }}/></label>
@@ -1059,9 +1784,142 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
             <section className="sev-panel">
               <h2>Post a New Job</h2>
               <p className="sev-muted">Select your business and publish an open vacancy.</p>
-              {!businesses.length && <div className="sev-alert">Add your business first in the "My Business" tab.</div>}
+              
+              {!businesses.length && (
+                <div style={{
+                  padding: "16px 20px",
+                  borderRadius: "14px",
+                  background: "#fff5f9",
+                  border: "1px solid #f8d7e6",
+                  marginBottom: "20px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "12px"
+                }}>
+                  <div>
+                    <strong style={{ color: "#bd2f70", fontSize: "14px", display: "flex", alignItems: "center", gap: "6px" }}>
+                      <Building2 size={16} /> No business registered yet
+                    </strong>
+                    <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#7a5c6e" }}>
+                      Jobs need an employer profile. Create one instantly with 1-click or customize below:
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="sev-button sev-button-primary"
+                      disabled={busy === "quick-business"}
+                      onClick={quickCreateBusiness}
+                    >
+                      <Plus size={14} /> {busy === "quick-business" ? "Creating Profile..." : `⚡ 1-Click: "${user?.name || "Sheena"}'s Hiring Profile"`}
+                    </button>
+                    <button
+                      type="button"
+                      className="sev-button sev-button-outline"
+                      onClick={() => setShowCustomBusiness(p => !p)}
+                    >
+                      {showCustomBusiness ? "Cancel" : "+ Custom Business Name"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {showCustomBusiness && (
+                <div style={{
+                  padding: "18px",
+                  borderRadius: "14px",
+                  background: "#ffffff",
+                  border: "1.5px solid #ef438b",
+                  marginBottom: "20px"
+                }}>
+                  <h3 style={{ margin: "0 0 12px", fontSize: "15px", color: "#291a25" }}>Quick Add Custom Business</h3>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+                    <label style={{ display: "grid", gap: "5px", fontSize: "11px", fontWeight: 700 }}>
+                      Business / Employer Name
+                      <input
+                        placeholder="e.g. Sheena Interiors / Private Household"
+                        value={customBiz.name}
+                        onChange={e => setCustomBiz(p => ({ ...p, name: e.target.value }))}
+                      />
+                    </label>
+                    <label style={{ display: "grid", gap: "5px", fontSize: "11px", fontWeight: 700 }}>
+                      Category
+                      <input
+                        value={customBiz.category}
+                        onChange={e => setCustomBiz(p => ({ ...p, category: e.target.value }))}
+                      />
+                    </label>
+                    <label style={{ display: "grid", gap: "5px", fontSize: "11px", fontWeight: 700 }}>
+                      Address
+                      <input
+                        placeholder="e.g. 112 MG Road"
+                        value={customBiz.address}
+                        onChange={e => setCustomBiz(p => ({ ...p, address: e.target.value }))}
+                      />
+                    </label>
+                    <label style={{ display: "grid", gap: "5px", fontSize: "11px", fontWeight: 700 }}>
+                      City / Locality
+                      <select
+                        value={customBiz.locality}
+                        onChange={e => setCustomBiz(p => ({ ...p, locality: e.target.value }))}
+                      >
+                        {cities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div style={{ marginTop: "12px", display: "flex", gap: "10px" }}>
+                    <button
+                      type="button"
+                      className="sev-button sev-button-primary"
+                      disabled={busy === "custom-business"}
+                      onClick={saveCustomBusiness}
+                    >
+                      <Save size={14} /> Save & Select Business
+                    </button>
+                    <button
+                      type="button"
+                      className="sev-button sev-button-outline"
+                      onClick={() => setShowCustomBusiness(false)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <form className="sev-form-grid" onSubmit={postJob}>
-                <label>Business<select required value={jobForm.business} onChange={e => setJobForm(p => ({ ...p, business: e.target.value }))}><option value="">Choose business</option>{businesses.map(b => <option value={b._id} key={b._id}>{b.name} — {b.locality}</option>)}</select></label>
+                <label>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Business</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomBusiness(p => !p)}
+                      style={{ border: "none", background: "transparent", color: "#ef438b", fontSize: "11px", fontWeight: 700, cursor: "pointer", padding: 0 }}
+                    >
+                      + Add New Business
+                    </button>
+                  </div>
+                  <select
+                    value={jobForm.business}
+                    onChange={e => {
+                      if (e.target.value === "__new__") {
+                        setShowCustomBusiness(true);
+                      } else {
+                        setJobForm(p => ({ ...p, business: e.target.value }));
+                      }
+                    }}
+                  >
+                    <option value="">{businesses.length ? "Choose business" : "⚡ Click '1-Click Create' above (or auto on Publish)"}</option>
+                    {businesses.map(b => (
+                      <option value={b._id} key={b._id}>
+                        {b.name} — {b.locality}
+                      </option>
+                    ))}
+                    <option value="__new__">+ Create New Business...</option>
+                  </select>
+                </label>
                 <label>Job title<input required value={jobForm.title} onChange={e => setJobForm(p => ({ ...p, title: e.target.value }))}/></label>
                 <label>Category<select value={jobForm.category} onChange={e => setJobForm(p => ({ ...p, category: e.target.value }))}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
                 <label>Employment type<select value={jobForm.employmentType} onChange={e => setJobForm(p => ({ ...p, employmentType: e.target.value }))}>{employmentTypes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

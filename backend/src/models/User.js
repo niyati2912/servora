@@ -43,6 +43,10 @@ const userSchema = new mongoose.Schema(
       }],
       default: ["customer"]
     },
+    avatar: {
+      type: String,
+      default: ""
+    },
     isActive: {
       type: Boolean,
       default: true

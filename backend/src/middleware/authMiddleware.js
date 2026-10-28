@@ -31,6 +31,8 @@ const protect = async (req, res, next) => {
     }
 
     req.user = user;
+    req.tokenRole = decoded.role || (user.roles && user.roles[0]) || "customer";
+    req.tokenRoles = decoded.roles || user.roles || ["customer"];
     next();
   } catch (error) {
     return res.status(401).json({
