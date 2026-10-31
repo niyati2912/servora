@@ -57,7 +57,7 @@ const register = async (req, res) => {
       });
     }
 
-    const allowedRoles = ["customer", "provider", "driver", "employer", "admin"];
+    const allowedRoles = ["customer", "provider", "driver", "employer"];
     const selectedRole = role || "customer";
 
     if (!allowedRoles.includes(selectedRole)) {
@@ -202,7 +202,7 @@ const getMe = (req, res) => {
 // PATCH /api/auth/me - name, phone, address, city (only fields that are sent)
 const updateMe = async (req, res) => {
   try {
-    const { name, phone, address, city, role } = req.body || {};
+    const { name, phone, address, city } = req.body || {};
     const updates = {};
 
     if (name !== undefined) {
@@ -239,14 +239,6 @@ const updateMe = async (req, res) => {
         });
       }
       updates.city = city.trim();
-    }
-
-    if (role !== undefined) {
-      const allowedRoles = ["customer", "provider", "driver", "employer"];
-      if (allowedRoles.includes(role)) {
-        const currentRoles = req.user.roles || [];
-        updates.roles = [role, ...currentRoles.filter(r => r !== role)];
-      }
     }
 
     if (!Object.keys(updates).length) {

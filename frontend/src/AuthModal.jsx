@@ -131,39 +131,19 @@ export default function AuthModal({ open, onClose, onLogin, defaultCity = 'Rajpu
                     <span className="auth-input-wrap"><UserRound size={17} /><input autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required /></span>
                   </label>
                   <label className="auth-label">I want to
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px", margin: "8px 0" }}>
-                      {[
-                        ["customer", "🏠 Customer", "Book home services"],
-                        ["employer", "💼 Employer", "Hire people / post jobs"],
-                        ["provider", "🛠️ Job Seeker", "Offer services / work"],
-                        ["driver", "🚗 Driver", "Work as a driver"],
-                        ["admin", "👑 Master Admin", "Platform Administrator"]
-                      ].map(([r, title, desc]) => (
-                        <button
-                          type="button"
-                          key={r}
-                          onClick={() => setRole(r)}
-                          style={{
-                            gridColumn: r === "admin" ? "1 / -1" : "auto",
-                            padding: "8px 12px",
-                            borderRadius: "10px",
-                            border: role === r ? "2px solid #ef438b" : "1px solid #e0d5dc",
-                            background: role === r ? (r === "admin" ? "#2b1725" : "#fff0f6") : "#ffffff",
-                            color: role === r ? (r === "admin" ? "#ffb703" : "#c72e74") : "#4a3543",
-                            textAlign: "left",
-                            cursor: "pointer",
-                            fontSize: "11px",
-                            fontWeight: role === r ? 800 : 600,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "2px"
-                          }}
-                        >
-                          <span style={{ fontSize: "12px", fontWeight: 800 }}>{title}</span>
-                          <span style={{ fontSize: "10px", opacity: 0.8 }}>{desc}</span>
-                        </button>
-                      ))}
-                    </div>
+                    <span className="auth-input-wrap">
+                      <select
+                        className="auth-inline-select"
+                        value={role}
+                        onChange={(e) => setRole(e.target.value)}
+                        aria-label="I want to"
+                      >
+                        <option value="customer">Book home services</option>
+                        <option value="provider">Offer services & find work</option>
+                        <option value="driver">Provide rides & driver services</option>
+                        <option value="employer">Hire workers & post jobs</option>
+                      </select>
+                    </span>
                   </label>
                   <label className="auth-label">Phone number
                     <span className="auth-input-wrap"><Phone size={17} /><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="10-digit mobile number" minLength={10} required /></span>

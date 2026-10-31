@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import AuthModal from './AuthModal';
 import {
@@ -58,136 +59,56 @@ function SectionHeading({ eyebrow, title, accent, subtitle, align = 'center' }) 
   );
 }
 
-function Header({ onLocationClick, selectedCity, onAuthClick, currentUser, onLogout, onBookingsClick, onDashboardClick, onProfileClick, onAdminClick }) {
+function Header({ onLocationClick, selectedCity, onAuthClick, currentUser, onLogout, onDashboardClick }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const items = [
     ['Services', '#services'], ['Service areas', '#cities'], ['How it works', '#how-it-works'], ['Find work', '#work']
   ];
-  const userRole = currentUser?.role || (currentUser?.roles && currentUser.roles[0]) || 'customer';
-  const isEmployer = userRole === 'employer' || (currentUser?.roles || []).includes('employer');
-  const isDriver = userRole === 'driver' || (currentUser?.roles || []).includes('driver');
-  const isWorker = isDriver || userRole === 'provider' || (currentUser?.roles || []).includes('provider');
+  const userRoles = currentUser?.roles || (currentUser?.role ? [currentUser.role] : ['customer']);
+  const isAdmin = userRoles.includes('admin');
+  const isEmployer = userRoles.includes('employer');
+  const isDriver = userRoles.includes('driver');
+  const isProvider = userRoles.includes('provider');
+
+  const workspaceLabel = isAdmin
+    ? 'Admin Console'
+    : isEmployer
+    ? 'Employer Workspace'
+    : isDriver
+    ? 'Driver Portal'
+    : isProvider
+    ? 'Provider Portal'
+    : 'My Workspace';
+
   return (
     <header className="site-header">
       <div className="header-inner shell">
         <Brand />
         <nav className="desktop-nav" aria-label="Main navigation">
           {items.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
-          <button
-            type="button"
-            onClick={onAdminClick}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "6px 14px",
-              borderRadius: "20px",
-              background: "#2b1725",
-              color: "#ffb703",
-              border: "1.5px solid #ffb703",
-              fontWeight: 900,
-              fontSize: "12px",
-              cursor: "pointer",
-              marginLeft: "10px",
-              boxShadow: "0 2px 8px rgba(43,23,37,0.25)"
-            }}
-            title="Open Master Admin Control Center"
-          >
-            <Crown size={14} color="#ffb703" /> 👑 Master Admin
-          </button>
         </nav>
         <div className="header-actions">
-          <button
-            type="button"
-            className="button button-small"
-            onClick={onAdminClick}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "#2b1725",
-              color: "#ffb703",
-              border: "1.5px solid #ffb703",
-              fontWeight: 900,
-              borderRadius: "20px"
-            }}
-            title="Open Master Admin Control Center"
-          >
-            <Crown size={14} color="#ffb703" /> 👑 Master Admin
-          </button>
           <button className="location-trigger" onClick={onLocationClick} aria-label="Choose your city">
             <MapPin size={16} strokeWidth={2.2} /> <span>{selectedCity || 'Choose area'}</span><ChevronDown size={14} />
           </button>
           <button className="button button-pink button-small header-cta" onClick={() => scrollTo('services')}>Explore services <ArrowUpRight size={16} /></button>
-          {currentUser && (
-            <>
-              {isEmployer ? (
-                <>
-                  <button
-                    className="button button-small button-pink auth-header-button"
-                    onClick={onDashboardClick}
-                    style={{ fontWeight: 800 }}
-                  >
-                    <BriefcaseBusiness size={14} style={{ marginRight: '5px' }} /> Post a Job / Hire
-                  </button>
-                  <button
-                    className="button button-small button-outline auth-header-button"
-                    onClick={onProfileClick}
-                  >
-                    My Profile
-                  </button>
-                </>
-              ) : isWorker ? (
-                <>
-                  <button
-                    className="button button-small button-pink auth-header-button"
-                    onClick={onDashboardClick}
-                    style={{ fontWeight: 800 }}
-                  >
-                    {isDriver ? <CarFront size={14} style={{ marginRight: '5px' }} /> : <Wrench size={14} style={{ marginRight: '5px' }} />}
-                    {isDriver ? 'Driver Portal' : 'Pro Portal'}
-                  </button>
-                  <button
-                    className="button button-small button-outline auth-header-button"
-                    onClick={onBookingsClick}
-                  >
-                    My bookings
-                  </button>
-                  <button
-                    className="button button-small button-outline auth-header-button"
-                    onClick={onProfileClick}
-                  >
-                    My Profile
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="button button-small button-outline auth-header-button"
-                    onClick={onBookingsClick}
-                  >
-                    My bookings
-                  </button>
-                  <button
-                    className="button button-small button-outline auth-header-button"
-                    onClick={onDashboardClick}
-                  >
-                    Dashboard
-                  </button>
-                  <button
-                    className="button button-small button-outline auth-header-button"
-                    onClick={onProfileClick}
-                  >
-                    My Profile
-                  </button>
-                </>
-              )}
-            </>
-          )}
           {currentUser ? (
-            <button className="button button-small button-outline auth-header-button" onClick={onLogout}>Logout</button>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+              <button
+                className="button button-small button-outline auth-header-button"
+                onClick={onDashboardClick}
+                style={{ fontWeight: 700 }}
+              >
+                {workspaceLabel}
+              </button>
+              <button className="button button-small button-outline auth-header-button" onClick={onLogout}>
+                Logout
+              </button>
+            </div>
           ) : (
-            <button className="button button-small button-outline auth-header-button" onClick={onAuthClick}>Login / Sign up</button>
+            <button className="button button-small button-outline auth-header-button" onClick={onAuthClick}>
+              Login / Sign up
+            </button>
           )}
           <button className="mobile-menu-button" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileOpen(v => !v)}>
             {mobileOpen ? <X size={23} /> : <Menu size={23} />}
@@ -197,17 +118,13 @@ function Header({ onLocationClick, selectedCity, onAuthClick, currentUser, onLog
       <AnimatePresence>
         {mobileOpen && <motion.div initial={{ opacity: 0, y: -7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} className="mobile-nav shell">
           {items.map(([label, href]) => <a key={label} href={href} onClick={() => setMobileOpen(false)}>{label}<ChevronRight size={16} /></a>)}
-          {currentUser && (
+          {currentUser ? (
             <>
-              <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onBookingsClick(); }}>My bookings</button>
-              <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onDashboardClick(); }}>Dashboard</button>
-              <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onProfileClick(); }}>My Profile</button>
+              <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onDashboardClick(); }}>{workspaceLabel}</button>
+              <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onLogout(); }}>Logout</button>
             </>
-          )}
-          {!currentUser ? (
-            <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onAuthClick(); }}>Login / Sign up</button>
           ) : (
-            <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onLogout(); }}>Logout</button>
+            <button className="button button-outline w-full" onClick={() => { setMobileOpen(false); onAuthClick(); }}>Login / Sign up</button>
           )}
           <button className="button button-pink w-full" onClick={() => { setMobileOpen(false); scrollTo('services'); }}>Explore services <ArrowRight size={16} /></button>
         </motion.div>}
@@ -499,7 +416,7 @@ function ServiceModal({
                   <div className="booking-date-grid">
                     {dateOptions.map((date) => <button type="button" key={date.key} className={`booking-date-option ${bookingDate === date.key ? 'active' : ''}`} onClick={() => setBookingDate(date.key)}><span>{date.day}</span><strong>{date.date}</strong></button>)}
                   </div>
-                  <label className="modal-note-label">Available time</label>
+                  <label className="modal-note-label">Preferred arrival time (subject to pro confirmation)</label>
                   <div className="booking-slot-grid">
                     {allowedSlots.map((slot) => <button type="button" key={slot.value} className={`booking-slot ${bookingTime === slot.value ? 'active' : ''}`} onClick={() => setBookingTime(slot.value)}>{slot.label}</button>)}
                     {!allowedSlots.length && <p className="empty-state">No time slots left today. Choose another date.</p>}
@@ -536,11 +453,11 @@ function ServiceModal({
                   <div className="modal-price-row"><span>{service.pricingType === 'quote' ? 'Final price after assessment' : 'Estimated price'}</span><strong>{price !== null ? `₹${price.toLocaleString('en-IN')}` : 'Quote required'}</strong></div>
                   {bookingMessage && <p className="booking-error" role="alert">{bookingMessage}</p>}
                   <button type="submit" className="button button-pink button-full" disabled={submitting || !allowedSlots.length}>
-  {submitting ? 'Finding a professional…' : 'Confirm appointment'}
-  <ArrowRight size={17} />
-</button>
+                    {submitting ? 'Requesting appointment…' : 'Submit Booking Request'}
+                    <ArrowRight size={17} />
+                  </button>
                   <button type="button" className="button button-outline button-full" disabled={submitting} onClick={() => setShowBookingForm(false)}>Back</button>
-                  <p className="tiny-disclaimer">Your appointment is saved to your Sevora account. The professional’s contact details will appear in My Bookings.</p>
+                  <p className="tiny-disclaimer">Your request will be recorded with "pending" status. The matched professional will confirm or adjust based on their live schedule.</p>
                 </form>
               )}
             </div>
@@ -671,8 +588,28 @@ function Toast({ toast, onClose }) {
   return <AnimatePresence>{toast && <motion.div className="toast-message" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 14 }}><CheckCircle2 size={19} /><span>{toast}</span><button onClick={onClose} aria-label="Dismiss notification"><X size={16} /></button></motion.div>}</AnimatePresence>;
 }
 
+
+function RoleRedirect({ user }) {
+  const { role } = useParams();
+  const defaultTab = role === 'admin' ? 'admin-overview' : 'overview';
+  return <Navigate to={`/app/${role}/${defaultTab}`} replace />;
+}
+
+function RoleRouteGuard({ user, children }) {
+  const { role } = useParams();
+  const userRoles = user?.roles || (user?.role ? [user.role] : ['customer']);
+  if (role && !userRoles.includes(role)) {
+    const primaryRole = userRoles.includes('admin') ? 'admin' : (userRoles[0] || 'customer');
+    const primaryTab = primaryRole === 'admin' ? 'admin-overview' : 'overview';
+    return <Navigate to={`/app/${primaryRole}/${primaryTab}`} replace />;
+  }
+  return children;
+}
+
 function App() {
-  const [view, setView] = useState('home'); // 'home' | 'dashboard' | 'profile'
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [selectedCity, setSelectedCity] = useState(() => localStorage.getItem('sevoraCity') || 'Rajpura');
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [bookingsOpen, setBookingsOpen] = useState(false);
@@ -791,19 +728,12 @@ function App() {
       localStorage.setItem('sevoraCity', user.city);
     }
     setAuthOpen(false);
-    const role = (user.roles && user.roles[0]) || user.role || 'customer';
-    if (role === 'employer') {
-      setView('dashboard');
-      setToast(`Welcome back, ${user.name}! Switched directly to your Employer Hiring Portal.`);
-    } else if (role === 'driver') {
-      setView('dashboard');
-      setToast(`Welcome back, ${user.name}! Switched directly to your Driver Portal.`);
-    } else if (role === 'provider') {
-      setView('dashboard');
-      setToast(`Welcome back, ${user.name}! Switched directly to your Service Pro Portal.`);
-    } else {
-      setToast(`Welcome to Sevora, ${user.name || 'there'}!`);
-    }
+    const primaryRole = (user.roles && user.roles.includes('admin'))
+      ? 'admin'
+      : (user.roles && user.roles[0]) || user.role || 'customer';
+    const primaryTab = primaryRole === 'admin' ? 'admin-overview' : 'overview';
+    navigate(`/app/${primaryRole}/${primaryTab}`);
+    setToast(`Welcome back, ${user.name}!`);
   };
 
   const handleLogout = () => {
@@ -812,7 +742,7 @@ function App() {
     document.cookie = 'token=; path=/; max-age=0;';
     document.cookie = 'sevora_token=; path=/; max-age=0;';
     setCurrentUser(null);
-    setView('home');
+    navigate('/');
     setToast('You have logged out successfully.');
   };
   
@@ -830,30 +760,18 @@ function App() {
 
   
 
-  if (view === 'dashboard' && currentUser) {
-    return (
-      <RoleDashboard
-        user={currentUser}
-        onLogout={handleLogout}
-        onBackHome={() => setView('home')}
-        onUserUpdated={(updated) => setCurrentUser(updated)}
-      />
-    );
-  }
+  const primaryRole = (currentUser?.roles && currentUser.roles.includes('admin'))
+    ? 'admin'
+    : (currentUser?.roles && currentUser.roles[0]) || currentUser?.role || 'customer';
+  const primaryTab = primaryRole === 'admin' ? 'admin-overview' : 'overview';
 
-  if (view === 'profile' && currentUser) {
-    return (
-      <ProfilePage
-        user={currentUser}
-        onBackHome={() => setView('home')}
-        onOpenDashboard={() => setView('dashboard')}
-        onUserUpdated={(updated) => setCurrentUser(updated)}
-        onLogout={handleLogout}
-      />
-    );
-  }
+  useEffect(() => {
+    if (location.pathname.startsWith('/app') && !currentUser) {
+      setAuthOpen(true);
+    }
+  }, [location.pathname, currentUser]);
 
-  return (
+  const landingPageContent = (
     <div className="app-shell" id="home">
       <Header
         selectedCity={selectedCity}
@@ -861,29 +779,7 @@ function App() {
         onAuthClick={() => setAuthOpen(true)}
         currentUser={currentUser}
         onLogout={handleLogout}
-        onBookingsClick={() => setBookingsOpen(true)}
-        onDashboardClick={() => setView('dashboard')}
-        onProfileClick={() => setView('profile')}
-        onAdminClick={() => {
-          if (!currentUser) {
-            const demoAdmin = {
-              _id: "admin_master_001",
-              name: "Master Administrator",
-              email: "admin@sevora.com",
-              role: "admin",
-              roles: ["admin", "employer", "provider", "customer"],
-              city: selectedCity || "Khanna"
-            };
-            setCurrentUser(demoAdmin);
-            localStorage.setItem("sevoraUser", JSON.stringify(demoAdmin));
-            localStorage.setItem("sevoraToken", localStorage.getItem("sevoraToken") || "demo_admin_jwt");
-          } else {
-            const userWithAdmin = { ...currentUser, roles: ["admin", ...(currentUser?.roles || []).filter(r => r !== "admin")] };
-            setCurrentUser(userWithAdmin);
-            localStorage.setItem("sevoraUser", JSON.stringify(userWithAdmin));
-          }
-          setView("dashboard");
-        }}
+        onDashboardClick={() => navigate(`/app/${primaryRole}/${primaryTab}`)}
       />
 
       <main>
@@ -899,6 +795,112 @@ function App() {
                 <span className="search-divider" />
                 <button className="hero-location-field" onClick={() => setCityPickerOpen(true)}><MapPin size={18} /><span><small>YOUR AREA</small><strong>{selectedCity || 'Choose a city'}</strong></span><ChevronDown size={15} /></button>
                 <button className="button button-pink hero-search-button" onClick={() => scrollTo('services')}>Find help <ArrowRight size={17} /></button>
+              </div>
+
+              {/* 3 Clear Customer & Worker Intent Entry Points */}
+              <div className="hero-intent-strip" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px", margin: "16px 0 12px" }}>
+                <button
+                  type="button"
+                  className="hero-intent-btn"
+                  onClick={() => scrollTo('services')}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "9px",
+                    padding: "10px 14px",
+                    borderRadius: "14px",
+                    border: "1px solid #f0e0e9",
+                    background: "rgba(255,255,255,0.94)",
+                    color: "#291a25",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    boxShadow: "0 2px 8px rgba(41,26,37,0.03)"
+                  }}
+                >
+                  <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "#fff0f6", color: "#ef438b", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                    <House size={15} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: "12px", color: "#291a25" }}>I need help</div>
+                    <div style={{ fontSize: "10px", color: "#8d7886" }}>Home services & drivers</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="hero-intent-btn"
+                  onClick={() => {
+                    if (currentUser) {
+                      if (currentUser.roles?.includes('driver')) {
+                        navigate('/app/driver/overview');
+                      } else if (currentUser.roles?.includes('provider')) {
+                        navigate('/app/provider/overview');
+                      } else {
+                        navigate('/app/customer/jobs');
+                      }
+                    } else {
+                      setWorkOpen(true);
+                    }
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "9px",
+                    padding: "10px 14px",
+                    borderRadius: "14px",
+                    border: "1px solid #f0e0e9",
+                    background: "rgba(255,255,255,0.94)",
+                    color: "#291a25",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    boxShadow: "0 2px 8px rgba(41,26,37,0.03)"
+                  }}
+                >
+                  <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "#f1edff", color: "#7952b3", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                    <Wrench size={15} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: "12px", color: "#291a25" }}>I want to find work</div>
+                    <div style={{ fontSize: "10px", color: "#8d7886" }}>Pro & driver registration</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="hero-intent-btn"
+                  onClick={() => {
+                    if (currentUser) {
+                      if (currentUser.roles?.includes('employer')) {
+                        navigate('/app/employer/overview');
+                      } else {
+                        navigate(`/app/${primaryRole}/overview`);
+                      }
+                    } else {
+                      setAuthOpen(true);
+                    }
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "9px",
+                    padding: "10px 14px",
+                    borderRadius: "14px",
+                    border: "1px solid #f0e0e9",
+                    background: "rgba(255,255,255,0.94)",
+                    color: "#291a25",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    boxShadow: "0 2px 8px rgba(41,26,37,0.03)"
+                  }}
+                >
+                  <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "#fff7e8", color: "#d97706", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                    <BriefcaseBusiness size={15} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: "12px", color: "#291a25" }}>I want to hire people</div>
+                    <div style={{ fontSize: "10px", color: "#8d7886" }}>Post vacancies & recruit</div>
+                  </div>
+                </button>
               </div>
               <div className="hero-under-search"><span className="avatar-stack"><span>N</span><span>S</span><span>+</span></span><p><strong>Local people. Real-world help.</strong><br />Built around your everyday routine.</p><div className="hero-trust-note"><ShieldCheck size={17} /> Trust comes first</div></div>
             </motion.div>
@@ -961,7 +963,11 @@ function App() {
                   className="button button-pink"
                   onClick={() => {
                     if (currentUser) {
-                      setView('dashboard');
+                      if (currentUser.roles?.includes('employer')) {
+                        navigate('/app/employer/post-job');
+                      } else {
+                        navigate(`/app/${primaryRole}/overview`);
+                      }
                     } else {
                       setAuthOpen(true);
                     }
@@ -987,6 +993,62 @@ function App() {
       <WorkModal open={workOpen} onClose={() => setWorkOpen(false)} selectedCity={selectedCity} currentUser={currentUser} onNeedLogin={() => setAuthOpen(true)} onToast={setToast} />
       <Toast toast={toast} onClose={() => setToast('')} />
     </div>
+  );
+
+  return (
+    <Routes>
+      <Route path="/" element={landingPageContent} />
+      <Route
+        path="/app"
+        element={
+          currentUser ? (
+            <Navigate to={`/app/${primaryRole}/${primaryTab}`} replace />
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
+      <Route
+        path="/app/:role"
+        element={
+          currentUser ? (
+            <RoleRouteGuard user={currentUser}>
+              <RoleRedirect user={currentUser} />
+            </RoleRouteGuard>
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
+      <Route
+        path="/app/:role/:tab"
+        element={
+          currentUser ? (
+            <RoleRouteGuard user={currentUser}>
+              <RoleDashboard
+                user={currentUser}
+                onLogout={handleLogout}
+                onBackHome={() => navigate('/')}
+                onUserUpdated={(updated) => setCurrentUser(updated)}
+              />
+            </RoleRouteGuard>
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          currentUser ? (
+            <Navigate to={`/app/${primaryRole}/profile`} replace />
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

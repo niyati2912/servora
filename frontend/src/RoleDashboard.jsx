@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, CheckCircle2, CircleUserRound,
   FileText, MapPin, Plus, RefreshCw, Save, Search, ShieldCheck, Star,
@@ -6,6 +7,7 @@ import {
   Phone, Check, X, Clock3, Camera, Crown, Lock, UsersRound
 } from "lucide-react";
 import { cities } from "./data";
+import AuthenticatedLayout from "./components/layout/AuthenticatedLayout";
 import "./role-dashboard.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "");
@@ -31,11 +33,28 @@ const ROLE_LABELS = {
 };
 
 export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdated }) {
+  const navigate = useNavigate();
+  const { role: routeRole, tab: routeTab } = useParams();
+
   const token = localStorage.getItem("sevoraToken");
   const roles = user?.roles || ["customer"];
-  const initialRole = roles.includes("admin") ? "admin" : (roles[0] || "customer");
+  const defaultRole = roles.includes("admin") ? "admin" : (roles[0] || "customer");
+
+  const resolveTab = (targetRole, rawTab) => {
+    if (!rawTab) return targetRole === "admin" ? "admin-overview" : "overview";
+    if (rawTab === "bookings" || rawTab === "trips") return "activity";
+    if (rawTab === "explore") return "book";
+    if (rawTab === "skills" || rawTab === "license") return "worker";
+    if (rawTab === "overview" && targetRole === "admin") return "admin-overview";
+    return rawTab;
+  };
+
+  const initialRole = routeRole && roles.includes(routeRole) ? routeRole : defaultRole;
+  const initialTab = resolveTab(initialRole, routeTab);
 
   const [activeRole, setActiveRole] = useState(initialRole);
+  const [tab, setTab] = useState(initialTab);
+
   const isEmployer = activeRole === "employer";
   const isDriver = activeRole === "driver";
   const isProvider = activeRole === "provider";
@@ -44,7 +63,18 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
   const isWorker = isDriver || isProvider;
   const workerType = isDriver ? "driver" : "home_service";
 
-  const [tab, setTab] = useState("overview");
+  useEffect(() => {
+    if (routeRole && roles.includes(routeRole) && routeRole !== activeRole) {
+      setActiveRole(routeRole);
+    }
+  }, [routeRole, roles, activeRole]);
+
+  useEffect(() => {
+    const nextTab = resolveTab(activeRole, routeTab);
+    if (nextTab && nextTab !== tab) {
+      setTab(nextTab);
+    }
+  }, [routeTab, activeRole, tab]);
   const [city, setCity] = useState(user?.city || localStorage.getItem("sevoraCity") || "Rajpura");
   const [profile, setProfile] = useState({
     name: user?.name || "", phone: user?.phone || "",
@@ -163,7 +193,7 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
     const failures = results.map((r, i) => r.status === "rejected" ? `${tasks[i][0]}: ${r.reason.message}` : null).filter(Boolean);
     if (failures.length) setError(failures.join(" · "));
     setLoading(false);
-  }, [api, token, filterCity, search, filterCategory, isEmployer, isWorker]);
+  }, [api, token, filterCity, search, filterCategory, isEmployer, isWorker, isAdmin, activeRole]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -178,18 +208,6 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
     try { await action(); setNotice(success); await loadAll(); }
     catch (e) { setError(e.message || "Something went wrong."); }
     finally { setBusy(""); }
-  }
-
-  async function handleSwitchRole(newRole) {
-    setActiveRole(newRole);
-    setTab("overview");
-    await runAction("switch-role", async () => {
-      const data = await api("/auth/me", { method: "PATCH", body: JSON.stringify({ role: newRole }) });
-      const updated = data.user || data;
-      const nextUser = { ...user, ...updated, roles: [newRole, ...roles.filter(r => r !== newRole)] };
-      localStorage.setItem("sevoraUser", JSON.stringify(nextUser));
-      onUserUpdated?.(nextUser);
-    }, `Switched to ${ROLE_LABELS[newRole]} workspace.`);
   }
 
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -226,27 +244,21 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
     }
   }
 
-    async function switchActiveRole(newRole) {
+  const switchActiveRole = (newRole) => {
+    if (!roles.includes(newRole)) {
+      setError(`Your account does not have the ${ROLE_LABELS[newRole] || newRole} role.`);
+      return;
+    }
+    const nextTab = newRole === "admin" ? "admin-overview" : "overview";
     setActiveRole(newRole);
-    if (newRole === "admin") {
-      setTab("admin-overview");
-    } else if (newRole === "employer") {
-      setTab("overview");
-    } else if (newRole === "provider") {
-      setTab("jobs");
-    } else {
-      setTab("overview");
-    }
-    try {
-      const res = await api("/auth/me", { method: "PATCH", body: JSON.stringify({ role: newRole }) });
-      const updated = res.user || res;
-      const nextUser = { ...user, ...updated, role: newRole, roles: [newRole, ...(user?.roles || []).filter(r => r !== newRole)] };
-      localStorage.setItem("sevoraUser", JSON.stringify(nextUser));
-      onUserUpdated?.(nextUser);
-    } catch (e) {
-      console.log("Role switched locally:", newRole);
-    }
-  }
+    setTab(nextTab);
+    navigate(`/app/${newRole}/${nextTab}`);
+  };
+
+  const handleTabChange = (newTab) => {
+    setTab(newTab);
+    navigate(`/app/${activeRole}/${newTab}`);
+  };
 
   async function handleChangePassword(e) {
     e.preventDefault();
@@ -482,7 +494,7 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
   const nav = useMemo(() => {
     if (isAdmin) {
       return [
-        ["admin-overview", "System Overview", Crown],
+        ["admin-overview", "System Overview", ShieldCheck],
         ["admin-users", "All Registered Users", UsersRound],
         ["admin-jobs", "All Platform Jobs", BriefcaseBusiness],
         ["admin-bookings", "All Bookings", CalendarClock],
@@ -536,239 +548,25 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
   const currentUserCity = city || "Choose city";
 
   return (
-    <div className="sev-dashboard">
-      <header className="sev-dash-header">
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <button
-            type="button"
-            className="sev-button sev-button-outline"
-            onClick={onBackHome}
-            title="Return to Sevora Home"
-            style={{ fontWeight: 800, borderColor: "#f4c5dc", color: "#c72e74" }}
-          >
-            <ArrowLeft size={16}/> Back to Home
-          </button>
-          <button className="sev-brand" onClick={onBackHome} type="button" title="Back to Sevora Home">
-            <span className="sev-brand-symbol">s.</span>
-            <span>sevora<span className="sev-brand-dot">.</span></span>
-          </button>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <div className="sev-dash-location" title="Switch your primary city">
-            <MapPin size={15}/>
-            <select aria-label="Current city" value={city} onChange={e => { setCity(e.target.value); setFilterCity(e.target.value); setProfile(p => ({ ...p, city: e.target.value })); localStorage.setItem("sevoraCity", e.target.value); }}>
-              <option value="">Choose city</option>
-              {cities.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-            </select>
-          </div>
-
-          <nav className="sev-dash-top-navbar" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <button
-              type="button"
-              onClick={() => switchActiveRole("admin")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "6px 12px",
-                borderRadius: "10px",
-                border: activeRole === "admin" ? "2px solid #2b1725" : "1.5px solid #2b1725",
-                background: activeRole === "admin" ? "#2b1725" : "#fffbfd",
-                color: activeRole === "admin" ? "#ffb703" : "#2b1725",
-                fontWeight: 800,
-                fontSize: "12px",
-                cursor: "pointer",
-                boxShadow: activeRole === "admin" ? "0 4px 12px rgba(43,23,37,0.25)" : "none"
-              }}
-            >
-              <Crown size={14} color={activeRole === "admin" ? "#ffb703" : "#7952b3"} />
-              Master Admin
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchActiveRole("employer")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "6px 12px",
-                borderRadius: "10px",
-                border: activeRole === "employer" ? "2px solid #ef438b" : "1px solid #ead9e3",
-                background: activeRole === "employer" ? "#ef438b" : "#ffffff",
-                color: activeRole === "employer" ? "#ffffff" : "#4a3543",
-                fontWeight: 800,
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
-            >
-              <BriefcaseBusiness size={14} />
-              Employer
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchActiveRole("provider")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "6px 12px",
-                borderRadius: "10px",
-                border: activeRole === "provider" ? "2px solid #ef438b" : "1px solid #ead9e3",
-                background: activeRole === "provider" ? "#ef438b" : "#ffffff",
-                color: activeRole === "provider" ? "#ffffff" : "#4a3543",
-                fontWeight: 800,
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
-            >
-              <Wrench size={14} />
-              Job Seeker
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchActiveRole("driver")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "6px 12px",
-                borderRadius: "10px",
-                border: activeRole === "driver" ? "2px solid #ef438b" : "1px solid #ead9e3",
-                background: activeRole === "driver" ? "#ef438b" : "#ffffff",
-                color: activeRole === "driver" ? "#ffffff" : "#4a3543",
-                fontWeight: 800,
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
-            >
-              <CarFront size={14} />
-              Driver
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchActiveRole("customer")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "6px 12px",
-                borderRadius: "10px",
-                border: activeRole === "customer" ? "2px solid #ef438b" : "1px solid #ead9e3",
-                background: activeRole === "customer" ? "#ef438b" : "#ffffff",
-                color: activeRole === "customer" ? "#ffffff" : "#4a3543",
-                fontWeight: 800,
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
-            >
-              <CircleUserRound size={14} />
-              Customer
-            </button>
-          </nav>
-        </div>
-
-        <div className="sev-dash-user" style={{ cursor: "pointer" }} onClick={() => setTab("profile")} title="Click to view and edit Profile Photo">
-          <span className="sev-avatar" style={{ overflow: "hidden", display: "grid", placeItems: "center" }}>
-            {user?.avatar ? (
-              <img src={`${API_BASE.replace('/api', '')}${user.avatar}`} alt="Avatar" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
-            ) : (
-              (user?.name || "S").slice(0,1).toUpperCase()
-            )}
-          </span>
-          <span>
-            <strong>{user?.name || "User"}</strong>
-            <small>{ROLE_LABELS[activeRole] || pretty(activeRole)}</small>
-          </span>
-          <button className="sev-icon-button" onClick={(e) => { e.stopPropagation(); onLogout(); }} title="Log out">
-            <LogOut size={17}/>
-          </button>
-        </div>
-      </header>
-
-      <div className="sev-dash-layout">
-        <aside className="sev-dash-sidebar">
-          <button
-            type="button"
-            className="sev-dash-nav"
-            onClick={onBackHome}
-            style={{ color: "#ef438b", fontWeight: 800, marginBottom: "8px", background: "#fff5f9" }}
-          >
-            <ArrowLeft size={16}/> Back to Sevora Home
-          </button>
-
-          {/* MASTER ROLE SWITCHER */}
-          <div style={{
-            padding: "10px",
-            background: "#fff0f6",
-            borderRadius: "14px",
-            border: "1px solid #f8d7e6",
-            marginBottom: "14px"
-          }}>
-            <p style={{ margin: "0 0 6px 4px", fontSize: "10px", fontWeight: 800, color: "#9b3f6f", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-              Switch Dashboard Mode
-            </p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "4px" }}>
-              {[
-                ["employer", "💼 Employer / Hiring", BriefcaseBusiness],
-                ["provider", "🛠️ Job Seeker / Worker", Wrench],
-                ["driver", "🚗 Driver Workspace", CarFront],
-                ["customer", "🏠 Customer Home", CircleUserRound],
-                ["admin", "👑 Master Admin Portal", Crown]
-              ].map(([r, label, Icon]) => (
-                <button
-                  type="button"
-                  key={r}
-                  onClick={() => switchActiveRole(r)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "7px 10px",
-                    borderRadius: "8px",
-                    border: "none",
-                    background: activeRole === r ? "#ef438b" : "transparent",
-                    color: activeRole === r ? "#ffffff" : "#6e4f62",
-                    fontSize: "11px",
-                    fontWeight: activeRole === r ? 800 : 600,
-                    cursor: "pointer",
-                    textAlign: "left",
-                    transition: "all 0.15s ease"
-                  }}
-                >
-                  <Icon size={13} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <p className="sev-eyebrow">{ROLE_LABELS[activeRole]?.toUpperCase()} WORKSPACE</p>
-          {nav.map(([key, label, Icon]) => (
-            <button
-              type="button"
-              key={key}
-              className={`sev-dash-nav ${tab === key ? "active" : ""}`}
-              onClick={() => setTab(key)}
-            >
-              <Icon size={17}/>{label}
-            </button>
-          ))}
-          <div className="sev-sidebar-bottom">
-            <ShieldCheck size={18}/>
-            <span>
-              <strong>Sevora Trust</strong>
-              <small>Local appointments & verified community work.</small>
-            </span>
-          </div>
-        </aside>
-
-        <main className="sev-dash-main">
-          <div className="sev-dash-title-row">
+    <AuthenticatedLayout
+      user={user}
+      activeRole={activeRole}
+      onRoleChange={switchActiveRole}
+      activeTab={tab}
+      onTabChange={handleTabChange}
+      onLogout={onLogout}
+      onBackHome={() => (onBackHome ? onBackHome() : navigate("/"))}
+      city={city}
+      onCityChange={(newCity) => {
+        setCity(newCity);
+        setFilterCity(newCity);
+        setProfile((p) => ({ ...p, city: newCity }));
+        localStorage.setItem("sevoraCity", newCity);
+      }}
+      cities={cities}
+    >
+      <div className="sev-dash-content">
+        <div className="sev-dash-title-row">
             <div>
               <p className="sev-eyebrow">{ROLE_LABELS[activeRole]?.toUpperCase()} PORTAL</p>
               <h1>{tab === "overview" ? `Welcome, ${user?.name?.split(" ")[0] || "there"}` : tabLabel}</h1>
@@ -809,12 +607,12 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
               }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                    <Crown size={22} color="#ffb703" />
-                    <h2 style={{ margin: 0, fontSize: "22px", fontWeight: 900, color: "#ffffff" }}>
-                      Sevora Master Admin Control Center
+                    <ShieldCheck size={22} color="#ffffff" />
+                    <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#ffffff" }}>
+                      Platform Administration Console
                     </h2>
-                    <span className="sev-tag" style={{ background: "#ffb703", color: "#2b1725", fontWeight: 900 }}>
-                      System Master
+                    <span className="sev-tag" style={{ background: "#ffffff", color: "#2b1725", fontWeight: 800 }}>
+                      Administrator
                     </span>
                   </div>
                   <p style={{ margin: 0, fontSize: "13px", color: "#f8d7e6" }}>
@@ -1972,11 +1770,141 @@ export default function RoleDashboard({ user, onLogout, onBackHome, onUserUpdate
               </div>
             </section>
           )}
-        </main>
-      </div>
-    </div>
-  );
-}
+
+          {/* SETTINGS & SECURITY TAB */}
+          {tab === "settings" && (
+            <section className="sev-panel">
+              <h2>Account Settings & Security</h2>
+              <p className="sev-muted">Manage your security credentials and update your password.</p>
+
+              {passwordNotice && (
+                <div className="sev-alert sev-alert-success" style={{ margin: "14px 0" }}>
+                  <CheckCircle2 size={16} /> {passwordNotice}
+                </div>
+              )}
+              {passwordError && (
+                <div className="sev-alert sev-alert-error" style={{ margin: "14px 0" }}>
+                  {passwordError}
+                </div>
+              )}
+
+              <form className="sev-form-grid" onSubmit={handleChangePassword} style={{ maxWidth: "560px", marginTop: "16px" }}>
+                <label className="wide">
+                  Current Password
+                  <input
+                    type="password"
+                    required
+                    value={passwords.current}
+                    onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
+                    placeholder="Enter current password"
+                  />
+                </label>
+                <label>
+                  New Password
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={passwords.newPass}
+                    onChange={(e) => setPasswords((p) => ({ ...p, newPass: e.target.value }))}
+                    placeholder="At least 8 characters"
+                  />
+                </label>
+                <label>
+                  Confirm New Password
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={passwords.confirm}
+                    onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
+                    placeholder="Repeat new password"
+                  />
+                </label>
+                <div className="wide">
+                  <button className="sev-button sev-button-primary" disabled={busy === "password"}>
+                    <Lock size={15} /> Update Password
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {/* NOTIFICATIONS TAB */}
+          {tab === "notifications" && (
+            <section className="sev-panel">
+              <div className="sev-panel-head">
+                <div>
+                  <h2>Notifications & Activity Log</h2>
+                  <p className="sev-muted">Recent platform alerts, booking confirmations, and trip updates.</p>
+                </div>
+              </div>
+              <div className="sev-list" style={{ marginTop: "16px" }}>
+                <article className="sev-item-card" style={{ borderLeft: "4px solid #ef438b" }}>
+                  <div className="sev-item-top">
+                    <span className="sev-tag">Account Security</span>
+                    <small>Active session</small>
+                  </div>
+                  <h3>Session Authenticated</h3>
+                  <p>You are securely signed in as <strong>{user?.name}</strong> with role <strong>{ROLE_LABELS[activeRole] || activeRole}</strong>.</p>
+                </article>
+                {bookings.slice(0, 4).map((b) => (
+                  <article className="sev-item-card" key={b._id}>
+                    <div className="sev-item-top">
+                      <span className={`sev-tag status-${b.status}`}>{pretty(b.status)}</span>
+                      <small>{new Date(b.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</small>
+                    </div>
+                    <h3>Booking Update: {b.service?.name || pretty(b.bookingType)}</h3>
+                    <p>Status: <strong>{pretty(b.status)}</strong> · City: {b.city || "Punjab region"}</p>
+                  </article>
+                ))}
+                {!bookings.length && (
+                  <div className="sev-empty">
+                    <span><Bell size={20} /></span>
+                    <p>No new alerts. All services and bookings are up to date.</p>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* HELP & SUPPORT TAB */}
+          {tab === "support" && (
+            <section className="sev-panel">
+              <h2>Sevora Help & Support</h2>
+              <p className="sev-muted">Hyperlocal services, booking policies, and direct assistance.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", marginTop: "20px" }}>
+                <div style={{ padding: "18px", borderRadius: "14px", border: "1px solid #f0e0e9", background: "#fffbfd" }}>
+                  <h3 style={{ margin: "0 0 8px", fontSize: "15px", color: "#291a25" }}>Booking & Appointments</h3>
+                  <p style={{ margin: 0, fontSize: "12px", color: "#7a6272", lineHeight: 1.6 }}>
+                    Bookings can be rescheduled or cancelled from the My Bookings tab. If a worker hasn't arrived within 15 minutes of the scheduled slot, contact support.
+                  </p>
+                </div>
+                <div style={{ padding: "18px", borderRadius: "14px", border: "1px solid #f0e0e9", background: "#fffbfd" }}>
+                  <h3 style={{ margin: "0 0 8px", fontSize: "15px", color: "#291a25" }}>Verified Drivers & Safety</h3>
+                  <p style={{ margin: 0, fontSize: "12px", color: "#7a6272", lineHeight: 1.6 }}>
+                    All drivers are required to upload valid driving licences and documentation. Trip details include pickup, destination, and vehicle transmission.
+                  </p>
+                </div>
+                <div style={{ padding: "18px", borderRadius: "14px", border: "1px solid #f0e0e9", background: "#fffbfd" }}>
+                  <h3 style={{ margin: "0 0 8px", fontSize: "15px", color: "#291a25" }}>Employers & Local Hiring</h3>
+                  <p style={{ margin: 0, fontSize: "12px", color: "#7a6272", lineHeight: 1.6 }}>
+                    Post full-time, part-time, or contract vacancies directly in your city. Candidates apply with their trade profile and contact details.
+                  </p>
+                </div>
+              </div>
+              <div style={{ marginTop: "24px", padding: "16px", borderRadius: "12px", background: "#fff0f6", border: "1px solid #f8d7e6", display: "flex", alignItems: "center", gap: "12px" }}>
+                <Phone size={18} color="#ef438b" />
+                <span style={{ fontSize: "12px", color: "#9b3f6f" }}>
+                  Need urgent support? Reach our support team at <strong>support@sevora.in</strong> (Monday to Saturday, 9:00 AM to 8:00 PM IST).
+                </span>
+              </div>
+            </section>
+          )}
+        </div>
+      </AuthenticatedLayout>
+    );
+  }
 
 function Empty({ message }) {
   return (

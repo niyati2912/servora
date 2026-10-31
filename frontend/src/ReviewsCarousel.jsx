@@ -112,8 +112,8 @@ function ReviewCard({ review }) {
             <Star key={i} size={15} fill="#ef438b" color="#ef438b" />
           ))}
         </div>
-        <span className="sev-review-verified">
-          <CheckCircle2 size={13} /> Verified Booking
+        <span className="sev-review-verified" style={{ background: "#f5eff3", color: "#7a6472" }}>
+          Community Story
         </span>
       </div>
 
@@ -149,13 +149,13 @@ export default function ReviewsCarousel() {
       <div className="shell">
         <div className="section-heading text-center" style={{ marginBottom: '36px' }}>
           <div className="eyebrow">
-            <span className="eyebrow-dot" /> REAL HOMES, REAL TRUST
+            <span className="eyebrow-dot" /> COMMUNITY PERSPECTIVES
           </div>
           <h2>
             Loved across your <span>neighbourhood.</span>
           </h2>
           <p>
-            From everyday chores in Rajpura to round-trip driving across Chandigarh, Punjab & Haryana.
+            Stories and sample feedback from our regional preview. Verified customer reviews are collected directly after completed appointments.
           </p>
         </div>
       </div>

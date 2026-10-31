@@ -20,7 +20,8 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+// Only public avatars are served statically; private driver licenses are restricted via /api/providers/me/driver-license
+app.use("/uploads/avatars", express.static(path.join(__dirname, "..", "uploads", "avatars")));
 
 app.get("/", (req, res) => {
   res.json({ message: "Sevora API is running" });

@@ -1,10 +1,10 @@
 const express = require("express");
 const { getAdminOverview } = require("../controllers/adminController");
-const { protect } = require("../middleware/authMiddleware");
+const { protect, authorizeRoles } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.use(protect);
+router.use(protect, authorizeRoles("admin"));
 
 router.get("/overview", getAdminOverview);
 

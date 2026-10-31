@@ -100,19 +100,35 @@ const createBooking = async (req, res) => {
     const bookingNote = typeof note === "string" ? note.trim().slice(0, 1000) : "";
 
     let service = null;
+    const requestedServiceId = serviceId || req.body.service;
+    const requestedSlug = req.body.serviceSlug || req.body.slug;
 
-    if (serviceId) {
-      if (!mongoose.Types.ObjectId.isValid(serviceId)) {
-        return res.status(400).json({ message: "Invalid service ID" });
-      }
+    if (requestedServiceId && mongoose.Types.ObjectId.isValid(requestedServiceId)) {
+      service = await Service.findOne({ _id: requestedServiceId, isActive: true });
+    } else if (requestedSlug) {
+      service = await Service.findOne({ slug: requestedSlug, isActive: true });
+    }
 
-      service = await Service.findOne({ _id: serviceId, isActive: true });
+    if (!service && (requestedServiceId || requestedSlug || serviceDescription)) {
+      service = await Service.findOne({
+        $or: [
+          ...(requestedSlug ? [{ slug: requestedSlug }] : []),
+          ...(serviceDescription ? [{ name: new RegExp(`^${serviceDescription}$`, "i") }] : [])
+        ],
+        isActive: true
+      });
+    }
 
-      if (!service || service.providerType !== bookingType) {
-        return res.status(404).json({
-          message: "Selected service is unavailable"
-        });
-      }
+    if (!service && bookingType === "home_service") {
+      return res.status(404).json({
+        message: "Selected service is unavailable or inactive in the catalogue"
+      });
+    }
+
+    if (service && service.providerType !== bookingType) {
+      return res.status(400).json({
+        message: `Selected service does not match the ${bookingType === "driver" ? "driver" : "home service"} category`
+      });
     }
 
     const duration = Number(
@@ -199,28 +215,9 @@ const createBooking = async (req, res) => {
       }
     }
 
-    // Fallback 1: Match provider in city without conflict
-    if (!provider) {
-      for (const candidate of candidates) {
-        if (String(candidate.user?._id) === String(req.user._id)) continue;
-        const profileCity = (candidate.serviceAreas || []).map(normalize);
-        const userCity = normalize(candidate.user?.city);
-        const requestedCity = normalize(bookingCity);
-        if (profileCity.includes(requestedCity) || userCity === requestedCity) {
-          provider = candidate;
-          break;
-        }
-      }
-    }
-
-    // Fallback 2: Any available provider of this type
-    if (!provider) {
-      provider = candidates.find(c => String(c.user?._id) !== String(req.user._id));
-    }
-
     if (!provider) {
       return res.status(409).json({
-        message: `No ${process.env.REQUIRE_VERIFIED_PROVIDERS === "true" ? "verified, " : ""}available ${bookingType === "driver" ? "driver" : "professional"} is currently listed for ${bookingCity}.`
+        message: `No available ${process.env.REQUIRE_VERIFIED_PROVIDERS === "true" ? "verified " : ""}${bookingType === "driver" ? "driver" : "professional"} matching the requested service was found in ${bookingCity} without scheduling conflicts. Please choose another date or time slot.`
       });
     }
 
