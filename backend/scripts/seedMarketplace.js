@@ -142,6 +142,17 @@ const serviceDefinitions = [
     tags: ["laundry", "ironing", "clothes"]
   },
   {
+    name: "Babysitting & Childcare",
+    slug: "babysitting-childcare",
+    category: "Babysitting",
+    providerType: "home_service",
+    description: "Arrange trusted, attentive babysitting and home childcare support by the hour.",
+    pricingType: "hourly",
+    basePrice: 349,
+    estimatedDurationMinutes: 120,
+    tags: ["babysitting", "babysitter", "childcare", "nanny", "kids", "hourly"]
+  },
+  {
     name: "Furniture Assembly",
     slug: "furniture-assembly",
     category: "Installation",
@@ -312,6 +323,7 @@ async function run() {
             "Full Home Deep Cleaning",
             "Hourly Household Help",
             "Laundry and Ironing",
+            "Babysitting & Childcare",
             "Furniture Assembly"
           ],
           serviceCategories: [
@@ -320,6 +332,7 @@ async function run() {
             "Appliance Repair",
             "Cleaning",
             "Household Help",
+            "Babysitting",
             "Installation"
           ],
           serviceAreas: [city.name],

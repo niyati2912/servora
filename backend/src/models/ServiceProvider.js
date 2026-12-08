@@ -44,6 +44,14 @@ const serviceProviderSchema = new mongoose.Schema(
       enum: ["unverified", "pending", "verified", "rejected"],
       default: "unverified"
     },
+    verificationNote: {
+      type: String,
+      trim: true,
+      maxlength: 500
+    },
+    verifiedAt: {
+      type: Date
+    },
     driverLicense: {
       type: driverLicenseSchema,
       default: undefined

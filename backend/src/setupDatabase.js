@@ -12,6 +12,8 @@ const Job = require("./models/Job");
 const Application = require("./models/Application");
 const Review = require("./models/Review");
 const Report = require("./models/Report");
+const Service = require("./models/Service");
+const ServiceRequest = require("./models/ServiceRequest");
 
 const models = [
   User,
@@ -21,7 +23,9 @@ const models = [
   Job,
   Application,
   Review,
-  Report
+  Report,
+  Service,
+  ServiceRequest
 ];
 
 async function setupDatabase() {

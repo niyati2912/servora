@@ -15,6 +15,14 @@ const applyForJob = async (req, res) => {
       return res.status(400).json({ message: "City must be 100 characters or fewer" });
     }
 
+    if (resumeUrl !== undefined && (typeof resumeUrl !== "string" || resumeUrl.trim().length > 500)) {
+      return res.status(400).json({ message: "Resume URL must be 500 characters or fewer" });
+    }
+
+    if (coverLetter !== undefined && typeof coverLetter !== "string") {
+      return res.status(400).json({ message: "Cover letter must be text" });
+    }
+
     const job = await Job.findById(jobId);
 
     if (!job || job.status !== "open") {
@@ -32,7 +40,8 @@ const applyForJob = async (req, res) => {
     // City the applicant is applying from: the one sent by the form,
     // otherwise the city saved on their account.
     const applicantCity = (city || req.user.city || "").trim();
-    const letter = typeof coverLetter === "string" ? coverLetter.trim() : "";
+    const letter = typeof coverLetter === "string" ? coverLetter.trim().slice(0, 2000) : "";
+    const cleanResumeUrl = typeof resumeUrl === "string" && resumeUrl.trim() ? resumeUrl.trim() : undefined;
 
     const existing = await Application.findOne({
       job: job._id,
@@ -45,6 +54,7 @@ const applyForJob = async (req, res) => {
       if (existing.status === "withdrawn") {
         existing.status = "submitted";
         existing.coverLetter = letter;
+        existing.resumeUrl = cleanResumeUrl;
         existing.city = applicantCity || undefined;
         await existing.save();
 
@@ -63,7 +73,7 @@ const applyForJob = async (req, res) => {
     const application = await Application.create({
       job: job._id,
       applicant: req.user._id,
-      resumeUrl: resumeUrl || undefined,
+      resumeUrl: cleanResumeUrl,
       coverLetter: letter,
       city: applicantCity || undefined,
       status: "submitted"

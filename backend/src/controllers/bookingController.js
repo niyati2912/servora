@@ -17,6 +17,9 @@ const ACTIVE_STATUSES = [
 const normalize = (value) =>
   String(value || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, " ");
 
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const canPerformService = (provider, service) => {
   const capabilities = [
     ...(provider.skills || []),
@@ -110,10 +113,11 @@ const createBooking = async (req, res) => {
     }
 
     if (!service && (requestedServiceId || requestedSlug || serviceDescription)) {
+      const cleanDesc = typeof serviceDescription === "string" ? serviceDescription.trim() : "";
       service = await Service.findOne({
         $or: [
-          ...(requestedSlug ? [{ slug: requestedSlug }] : []),
-          ...(serviceDescription ? [{ name: new RegExp(`^${serviceDescription}$`, "i") }] : [])
+          ...(requestedSlug ? [{ slug: String(requestedSlug).trim().toLowerCase() }] : []),
+          ...(cleanDesc ? [{ name: new RegExp(`^${escapeRegex(cleanDesc)}$`, "i") }] : [])
         ],
         isActive: true
       });
@@ -147,13 +151,33 @@ const createBooking = async (req, res) => {
 
     if (
       bookingType === "driver" &&
-      (!trip?.pickup || !trip?.destination ||
+      (typeof trip?.pickup !== "string" || !trip.pickup.trim() ||
+        typeof trip?.destination !== "string" || !trip.destination.trim() ||
         !["one_way", "round_trip", "hourly"].includes(trip?.tripType))
     ) {
       return res.status(400).json({
         message: "Driver bookings require pickup, destination and trip type"
       });
     }
+
+    if (
+      bookingType === "driver" &&
+      trip?.vehicleTransmission &&
+      !["manual", "automatic"].includes(trip.vehicleTransmission)
+    ) {
+      return res.status(400).json({
+        message: "Vehicle transmission must be manual or automatic"
+      });
+    }
+
+    const sanitizedTrip = bookingType === "driver"
+      ? {
+          pickup: trip.pickup.trim(),
+          destination: trip.destination.trim(),
+          tripType: trip.tripType,
+          ...(trip.vehicleTransmission ? { vehicleTransmission: trip.vehicleTransmission } : {})
+        }
+      : undefined;
 
     // Customers normally don't select a provider. If a providerId is sent,
     // validate it; otherwise find the first eligible available provider.
@@ -176,7 +200,7 @@ const createBooking = async (req, res) => {
     }
 
     const candidates = await ServiceProvider.find(providersQuery)
-      .populate("user", "name phone city address")
+      .populate("user", "name phone city address isActive")
       .sort({ averageRating: -1, completedJobs: -1 });
 
     const start = scheduledDate.getTime();
@@ -186,7 +210,8 @@ const createBooking = async (req, res) => {
 
     // Check candidates for exact match without time conflict
     for (const candidate of candidates) {
-      if (String(candidate.user?._id) === String(req.user._id)) continue;
+      if (!candidate.user || candidate.user.isActive === false) continue;
+      if (String(candidate.user._id) === String(req.user._id)) continue;
 
       const profileCity = (candidate.serviceAreas || []).map(normalize);
       const userCity = normalize(candidate.user?.city);
@@ -244,8 +269,8 @@ const createBooking = async (req, res) => {
       address: bookingType === "home_service"
         ? String(address || customer.address || "").trim()
         : undefined,
-      serviceDescription: service?.name || serviceDescription || "",
-      trip: bookingType === "driver" ? trip : undefined,
+      serviceDescription: service?.name || (typeof serviceDescription === "string" ? serviceDescription.trim() : ""),
+      trip: sanitizedTrip,
       quotedPrice,
       status: "pending"
     });
@@ -367,7 +392,13 @@ const updateBookingStatus = async (req, res) => {
       { _id: booking._id, status: booking.status },
       { $set: update },
       { new: true, runValidators: true }
-    );
+    )
+      .populate("customer", "name email phone address city")
+      .populate({
+        path: "provider",
+        populate: { path: "user", select: "name phone city" }
+      })
+      .populate("service", "name category pricingType basePrice");
 
     if (!updated) {
       return res.status(409).json({

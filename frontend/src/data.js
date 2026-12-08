@@ -1,22 +1,50 @@
 export const cities = [
-  { name: "Chandigarh", region: "Chandigarh", group: "Tricity & nearby", mark: "CH", landmark: "Capitol Complex & Open Hand Monument", art: "capitol" },
-  { name: "Mohali", region: "Punjab", group: "Tricity & nearby", mark: "MO", landmark: "PCA Stadium & IT skyline", art: "skyline" },
-  { name: "Panchkula", region: "Haryana", group: "Tricity & nearby", mark: "PK", landmark: "Cactus Garden & Morni Hills", art: "garden" },
-  { name: "Patiala", region: "Punjab", group: "Punjab", mark: "PT", landmark: "Qila Mubarak & Baradari Gardens", art: "palace" },
-  { name: "Amritsar", region: "Punjab", group: "Punjab", mark: "AS", landmark: "Sri Harmandir Sahib", art: "temple" },
-  { name: "Ludhiana", region: "Punjab", group: "Punjab", mark: "LD", landmark: "Victoria Memorial Clock Tower", art: "clocktower" },
-  { name: "Kurukshetra", region: "Haryana", group: "Haryana", mark: "KK", landmark: "Brahma Sarovar & Rath Monument", art: "temple" },
-  { name: "Karnal", region: "Haryana", group: "Haryana", mark: "KN", landmark: "Karna Lake & Historic Gateway", art: "gateway" },
-  { name: "Jalandhar", region: "Punjab", group: "Punjab", mark: "JL", landmark: "Devi Talab Mandir & Sports Complex", art: "temple" },
-  { name: "Bathinda", region: "Punjab", group: "Punjab", mark: "BT", landmark: "Qila Mubarak Brick Bastions", art: "fort" },
-  { name: "Sirhind", region: "Punjab", group: "Punjab", mark: "SH", landmark: "Aam Khas Bagh & Mughal Gardens", art: "garden" },
-  { name: "Rajpura", region: "Punjab", group: "Tricity & nearby", mark: "RP", landmark: "Local markets & heritage architecture", art: "gateway" },
-  { name: "Yamunanagar", region: "Haryana", group: "Haryana", mark: "YN", landmark: "Hathnikund Barrage & Kalesar Hills", art: "barrage" },
-  { name: "Ambala", region: "Haryana", group: "Haryana", mark: "AM", landmark: "Rani Ka Talab & Cantonment Arches", art: "waterTank" },
-  { name: "Zirakpur", region: "Punjab", group: "Tricity & nearby", mark: "ZI", landmark: "Elevated Flyover & Chhatbir Gateway", art: "skyline" },
-  { name: "Samana", region: "Punjab", group: "Punjab", mark: "SM", landmark: "Mughal Gateway & Historic Ramparts", art: "gateway" },
-  { name: "Khanna", region: "Punjab", group: "Punjab", mark: "KH", landmark: "Grain Market & Historic Sarai", art: "grainMarket" },
-  { name: "Shahabad Markanda", region: "Haryana", group: "Haryana", mark: "SB", landmark: "Markandeshwar Temple & Markanda River", art: "temple" },
+  { name: "Chandigarh", region: "Chandigarh", group: "Tricity & nearby", mark: "CH", landmark: "Capitol Complex & Open Hand Monument", art: "capitol", x: 644, y: 162 },
+  { name: "Mohali", region: "Punjab", group: "Tricity & nearby", mark: "MO", landmark: "PCA Stadium & IT skyline", art: "skyline", x: 598, y: 186 },
+  { name: "Panchkula", region: "Haryana", group: "Tricity & nearby", mark: "PK", landmark: "Cactus Garden & Morni Hills", art: "garden", x: 696, y: 158 },
+  { name: "Patiala", region: "Punjab", group: "Punjab", mark: "PT", landmark: "Qila Mubarak & Baradari Gardens", art: "palace", x: 472, y: 304 },
+  { name: "Amritsar", region: "Punjab", group: "Punjab", mark: "AS", landmark: "Sri Harmandir Sahib", art: "temple", x: 88, y: 78 },
+  { name: "Ludhiana", region: "Punjab", group: "Punjab", mark: "LD", landmark: "Victoria Memorial Clock Tower", art: "clocktower", x: 294, y: 196 },
+  { name: "Kurukshetra", region: "Haryana", group: "Haryana", mark: "KK", landmark: "Brahma Sarovar & Rath Monument", art: "temple", x: 646, y: 408 },
+  { name: "Karnal", region: "Haryana", group: "Haryana", mark: "KN", landmark: "Karna Lake & Historic Gateway", art: "gateway", x: 678, y: 458 },
+  { name: "Jalandhar", region: "Punjab", group: "Punjab", mark: "JL", landmark: "Devi Talab Mandir & Sports Complex", art: "temple", x: 196, y: 126 },
+  { name: "Bathinda", region: "Punjab", group: "Punjab", mark: "BT", landmark: "Qila Mubarak Brick Bastions", art: "fort", x: 150, y: 338 },
+  { name: "Sirhind", region: "Punjab", group: "Punjab", mark: "SH", landmark: "Aam Khas Bagh & Mughal Gardens", art: "garden", x: 452, y: 232 },
+  { name: "Rajpura", region: "Punjab", group: "Tricity & nearby", mark: "RP", landmark: "Local markets & heritage architecture", art: "gateway", x: 556, y: 266 },
+  { name: "Yamunanagar", region: "Haryana", group: "Haryana", mark: "YN", landmark: "Hathnikund Barrage & Kalesar Hills", art: "barrage", x: 766, y: 286 },
+  { name: "Ambala", region: "Haryana", group: "Haryana", mark: "AM", landmark: "Rani Ka Talab & Cantonment Arches", art: "waterTank", x: 626, y: 302 },
+  { name: "Zirakpur", region: "Punjab", group: "Tricity & nearby", mark: "ZI", landmark: "Elevated Flyover & Chhatbir Gateway", art: "skyline", x: 644, y: 214 },
+  { name: "Samana", region: "Punjab", group: "Punjab", mark: "SM", landmark: "Mughal Gateway & Historic Ramparts", art: "gateway", x: 392, y: 326 },
+  { name: "Khanna", region: "Punjab", group: "Punjab", mark: "KH", landmark: "Grain Market & Historic Sarai", art: "grainMarket", x: 378, y: 222 },
+  { name: "Shahabad Markanda", region: "Haryana", group: "Haryana", mark: "SB", landmark: "Markandeshwar Temple & Markanda River", art: "temple", x: 640, y: 360 }
+];
+
+export const cityConnections = [
+  ["Amritsar", "Jalandhar"],
+  ["Jalandhar", "Ludhiana"],
+  ["Ludhiana", "Khanna"],
+  ["Ludhiana", "Bathinda"],
+  ["Khanna", "Sirhind"],
+  ["Sirhind", "Rajpura"],
+  ["Sirhind", "Patiala"],
+  ["Patiala", "Samana"],
+  ["Patiala", "Rajpura"],
+  ["Patiala", "Ambala"],
+  ["Samana", "Bathinda"],
+  ["Rajpura", "Mohali"],
+  ["Rajpura", "Zirakpur"],
+  ["Rajpura", "Ambala"],
+  ["Chandigarh", "Mohali"],
+  ["Chandigarh", "Panchkula"],
+  ["Chandigarh", "Zirakpur"],
+  ["Mohali", "Zirakpur"],
+  ["Panchkula", "Zirakpur"],
+  ["Panchkula", "Yamunanagar"],
+  ["Zirakpur", "Ambala"],
+  ["Ambala", "Yamunanagar"],
+  ["Ambala", "Shahabad Markanda"],
+  ["Shahabad Markanda", "Kurukshetra"],
+  ["Kurukshetra", "Karnal"]
 ];
 
 export const fallbackServices = [
@@ -33,6 +61,13 @@ export const fallbackServices = [
     description: 'Give your space a refresh with thoughtful, detail-first cleaning support.',
     pricingType: 'starting_at', basePrice: 499, estimatedDurationMinutes: 90,
     tags: ['cleaning', 'deep cleaning'], imageKey: 'cleaning'
+  },
+  {
+    _id: 'demo-babysitting', name: 'Babysitting & Childcare', slug: 'babysitting-childcare',
+    category: 'Babysitting', providerType: 'home_service',
+    description: 'Book trusted babysitting and attentive daytime or evening childcare at home.',
+    pricingType: 'hourly', basePrice: 349, estimatedDurationMinutes: 120,
+    tags: ['babysitting', 'babysitter', 'childcare', 'nanny', 'kids'], imageKey: 'babysitting'
   },
   {
     _id: 'demo-cook', name: 'Home Cook', slug: 'home-cook',
@@ -65,41 +100,34 @@ export const fallbackServices = [
 ];
 
 export const servicePhotos = {
-  house:
-    "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85",
-
-  cleaning:
-    "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=900&q=85",
-
-  cook:
-    "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=85",
-
+  house: "/images/household-help.jpg",
+  cleaning: "/images/home-cleaning.jpg",
+  babysitting: "/images/babysitting.jpg",
+  cook: "/images/home-cook.jpg",
   plumbing: "/images/plumber-worker.png",
-
   electrical: "/images/ac-technician.png",
-
-  driver:
-    "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=900&q=85",
+  driver: "/images/personal-driver.jpg"
 };
+
 export const faqItems = [
   {
     question: 'What is Sevora?',
-    answer: 'Sevora is being built to bring local home-service professionals, household help, drivers and job opportunities together in one place.'
+    answer: 'Sevora is being built to bring local home-service professionals, household help, babysitters, drivers and job opportunities together in one place.'
   },
   {
-    question: 'Can I book short-duration household help?',
-    answer: 'That is part of the product vision. The catalogue can showcase hourly household help as well as services that need a longer appointment.'
+    question: 'Can I book short-duration household help or babysitting?',
+    answer: 'Yes. The catalogue showcases hourly household help and babysitting as well as repairs and deep cleaning that need a longer appointment.'
   },
   {
     question: 'Which areas are shown here?',
-    answer: 'The locations section highlights the Punjab, Chandigarh and Haryana areas planned for the Sevora experience. Displayed areas do not imply that live service fulfilment is active yet.'
+    answer: 'The locations map highlights connected service corridors across Punjab, Chandigarh and Haryana — from Amritsar and Ludhiana through Rajpura, Patiala and Tricity down to Karnal.'
   },
   {
-    question: 'How are providers verified?',
-    answer: 'Sevora includes a provider verification status in its backend. The live verification process and eligibility rules should be confirmed before bookings go into production.'
+    question: 'How are drivers and providers verified?',
+    answer: 'Drivers upload their driving licence through private encrypted-at-rest storage with binary magic-byte inspection, and platform administrators review and approve verification status.'
   },
   {
     question: 'Can I look for work on Sevora?',
-    answer: 'Yes. Sevora is designed to keep employment listings and applications separate from customer service bookings, so people can explore jobs as well as offer services.'
+    answer: 'Yes. Sevora keeps employment listings and applications separate from customer service bookings, so people can explore jobs as well as offer services.'
   }
 ];

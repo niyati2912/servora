@@ -1,6 +1,9 @@
+const fs = require("fs/promises");
+const path = require("path");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const uploadAvatar = require("../middleware/uploadAvatar");
 
 const publicUser = (user) => ({
   id: user._id,
@@ -215,12 +218,20 @@ const updateMe = async (req, res) => {
     }
 
     if (phone !== undefined) {
-      if (!validPhone(phone)) {
+      if (typeof phone !== "string") {
         return res.status(400).json({
           message: "Phone number must contain 10 to 15 digits"
         });
       }
-      updates.phone = phone.trim();
+      if (phone.trim() === "") {
+        updates.phone = "";
+      } else if (!validPhone(phone)) {
+        return res.status(400).json({
+          message: "Phone number must contain 10 to 15 digits"
+        });
+      } else {
+        updates.phone = phone.trim();
+      }
     }
 
     if (address !== undefined) {
@@ -308,19 +319,48 @@ const changePassword = async (req, res) => {
   }
 };
 
+// POST /api/auth/logout
+const logout = (_req, res) => {
+  res.clearCookie("token", { path: "/" });
+  res.clearCookie("sevora_token", { path: "/" });
+  return res.status(200).json({ message: "Logged out successfully" });
+};
+
 // POST /api/auth/me/avatar - upload profile picture using multer
 const uploadProfileAvatar = async (req, res) => {
+  const savedFile = req.file || null;
+  const discard = () =>
+    savedFile?.path ? fs.unlink(savedFile.path).catch(() => {}) : Promise.resolve();
+
   try {
-    if (!req.file) {
+    if (!savedFile) {
       return res.status(400).json({ message: "Please select an image file to upload" });
     }
 
-    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    const detectedType = await uploadAvatar.detectAvatarFileType(savedFile.path);
+    if (!detectedType) {
+      await discard();
+      return res.status(400).json({
+        message: "That file is not a valid JPG, PNG, or WEBP image."
+      });
+    }
+
+    const previousAvatar = req.user?.avatar || "";
+    const avatarUrl = `/uploads/avatars/${savedFile.filename}`;
     const user = await User.findByIdAndUpdate(
       req.user._id,
       { $set: { avatar: avatarUrl } },
       { new: true }
     );
+
+    if (previousAvatar && previousAvatar.startsWith("/uploads/avatars/")) {
+      const oldFileName = path.basename(previousAvatar);
+      if (oldFileName && oldFileName !== savedFile.filename) {
+        await fs
+          .unlink(path.join(uploadAvatar.uploadDirectory, oldFileName))
+          .catch(() => {});
+      }
+    }
 
     return res.status(200).json({
       message: "Profile photo uploaded successfully",
@@ -328,9 +368,10 @@ const uploadProfileAvatar = async (req, res) => {
       user: publicUser(user)
     });
   } catch (error) {
+    await discard();
     console.error("Upload avatar error:", error.message);
     return res.status(500).json({ message: "Failed to upload profile photo" });
   }
 };
 
-module.exports = { register, login, getMe, updateMe, changePassword, uploadProfileAvatar };
+module.exports = { register, login, logout, getMe, updateMe, changePassword, uploadProfileAvatar };

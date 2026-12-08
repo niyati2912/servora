@@ -15,6 +15,40 @@ const hasText = value =>
 const escapeRegex = value =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const normalizeCategory = value =>
+  String(value || "").toLowerCase().trim();
+
+function matchesRequestCategory(profile, category) {
+  const target = normalizeCategory(category);
+  if (!target || target === "other") return true;
+
+  const entries = [
+    ...(profile.serviceCategories || []),
+    ...(profile.skills || [])
+  ].map(normalizeCategory).filter(Boolean);
+
+  if (!entries.length) return true;
+
+  const aliases = {
+    electrician: ["electrician", "electrical", "electrical repair"],
+    electrical: ["electrician", "electrical", "electrical repair"],
+    plumbing: ["plumbing", "plumber", "plumbing repair"],
+    plumber: ["plumbing", "plumber", "plumbing repair"],
+    "maid / house help": ["maid", "maid service", "household help", "house help", "cleaning"],
+    "household help": ["maid", "maid service", "household help", "house help", "cleaning"],
+    "maid service": ["maid", "maid service", "household help", "house help", "cleaning"],
+    cleaning: ["cleaning", "bathroom cleaning", "kitchen cleaning", "deep cleaning"]
+  };
+
+  const targetTerms = aliases[target] || [target];
+
+  return entries.some(entry =>
+    targetTerms.some(term =>
+      entry === term || entry.includes(term) || term.includes(entry)
+    )
+  );
+}
+
 // Public browsing must not expose precise addresses or trip endpoints.
 const publicFields =
   "requestType category title description locality scheduledAt estimatedPrice status createdAt trip.tripType trip.vehicleTransmission";
@@ -144,6 +178,15 @@ async function createServiceRequest(req, res) {
       }
     }
 
+    const sanitizedTrip = requestType === "driver"
+      ? {
+          pickup: trip.pickup.trim(),
+          destination: trip.destination.trim(),
+          tripType: trip.tripType,
+          ...(trip.vehicleTransmission ? { vehicleTransmission: trip.vehicleTransmission } : {})
+        }
+      : undefined;
+
     const request = await ServiceRequest.create({
       customer: req.user._id,
       requestType,
@@ -155,7 +198,7 @@ async function createServiceRequest(req, res) {
         requestType === "home_service"
           ? address.trim()
           : undefined,
-      trip: requestType === "driver" ? trip : undefined,
+      trip: sanitizedTrip,
       scheduledAt: date,
       estimatedPrice,
       status: "open"
@@ -192,10 +235,10 @@ async function getMyServiceRequests(req, res) {
     const requests = await ServiceRequest.find({
       $or: clauses
     })
-      .populate("customer", "name")
+      .populate("customer", "name phone")
       .populate({
         path: "acceptedProvider",
-        populate: { path: "user", select: "name" }
+        populate: { path: "user", select: "name phone" }
       })
       .sort({ createdAt: -1 });
 
@@ -269,11 +312,7 @@ async function acceptServiceRequest(req, res) {
 
     if (
       profile.serviceCategories.length &&
-      !profile.serviceCategories.some(
-        value =>
-          value.trim().toLowerCase() ===
-          current.category.trim().toLowerCase()
-      )
+      !matchesRequestCategory(profile, current.category)
     ) {
       return res.status(403).json({
         message: "Request category does not match your profile"

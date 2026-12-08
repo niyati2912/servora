@@ -1039,7 +1039,7 @@ img { max-width: 100%; }
 }
 
 
-/* --- SNABBIT-STYLE REVIEWS MARQUEE CAROUSEL --- */
+/* --- SEVORA REVIEWS MARQUEE CAROUSEL --- */
 .reviews-section {
   position: relative;
   overflow: hidden;
@@ -1209,5 +1209,270 @@ img { max-width: 100%; }
     width: 300px;
     min-width: 300px;
     padding: 18px;
+  }
+}
+
+/* Connected Locations Network Map */
+.city-network-card {
+  margin: 0 0 24px;
+  padding: 22px;
+  border-radius: 22px;
+  border: 1px solid #f0dbe6;
+  background: linear-gradient(180deg, #ffffff 0%, #fff9fc 100%);
+  box-shadow: 0 14px 36px rgba(91, 39, 67, 0.055);
+}
+
+.city-network-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.city-network-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #d41b6d;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.city-network-header h3 {
+  margin: 6px 0 4px;
+  font: 800 20px/1.2 'Manrope', sans-serif;
+  letter-spacing: -0.6px;
+  color: var(--ink);
+}
+
+.city-network-header p {
+  margin: 0;
+  font-size: 12px;
+  color: #8b7482;
+}
+
+.city-network-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b5260;
+}
+
+.city-network-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-active {
+  background: var(--pink);
+  box-shadow: 0 0 0 4px rgba(255, 20, 120, 0.16);
+}
+
+.legend-connected {
+  background: #8d6dd1;
+}
+
+.legend-node {
+  background: #e9c2d4;
+}
+
+.city-network-canvas-wrap {
+  border-radius: 16px;
+  border: 1px solid #f4e2ec;
+  background: #fffdfd;
+  overflow: hidden;
+}
+
+.city-network-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+}
+
+.map-region-watermark {
+  fill: rgba(169, 108, 138, 0.16);
+  font-family: 'Manrope', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.city-edge {
+  stroke: rgba(217, 132, 173, 0.34);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease;
+}
+
+.city-edge-base-active {
+  stroke: rgba(255, 20, 120, 0.28);
+  stroke-width: 4;
+}
+
+.city-edge-flow {
+  stroke: var(--pink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 8 6;
+  animation: sevoraRouteFlow 1.4s linear infinite;
+}
+
+@keyframes sevoraRouteFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+.city-node {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.city-node.is-dimmed {
+  opacity: 0.35;
+}
+
+.city-node-pulse {
+  fill: rgba(255, 20, 120, 0.16);
+  stroke: rgba(255, 20, 120, 0.32);
+  stroke-width: 1.2;
+}
+
+.city-node-dot {
+  fill: #ffffff;
+  stroke: #d483aa;
+  stroke-width: 2.2;
+  transition: all 0.2s ease;
+}
+
+.city-node.is-neighbor .city-node-dot {
+  fill: #f4ecff;
+  stroke: #7952b3;
+  stroke-width: 2.6;
+}
+
+.city-node.is-selected .city-node-dot {
+  fill: var(--pink);
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.city-node:hover .city-node-dot {
+  stroke: var(--pink);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.city-node-label {
+  fill: #5a4250;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+}
+
+.city-node.is-neighbor .city-node-label {
+  fill: #4f3185;
+  font-weight: 800;
+}
+
+.city-node.is-selected .city-node-label {
+  fill: #c90e62;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.city-network-bar {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #f4e4ec;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.city-network-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.city-network-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #fff0f6;
+  border: 1px solid #f7c7dc;
+  color: #b81d64;
+  font-size: 12px;
+}
+
+.city-network-selected-pill span {
+  color: #8f6b7d;
+  font-size: 11px;
+}
+
+.city-network-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.city-network-links small {
+  font-size: 11px;
+  color: #8f7785;
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.city-corridor-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #ebd7e2;
+  background: #ffffff;
+  color: #5a3c4d;
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.city-corridor-chip:hover {
+  border-color: var(--pink);
+  background: #fff0f6;
+  color: var(--pink-deep);
+}
+
+@media (max-width: 640px) {
+  .city-network-card {
+    padding: 15px;
+  }
+  .city-network-header h3 {
+    font-size: 17px;
+  }
+  .city-node-label {
+    font-size: 9.5px;
   }
 }

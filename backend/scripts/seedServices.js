@@ -115,6 +115,17 @@ const services = [
     tags: ["laundry", "ironing", "clothes"]
   },
   {
+    name: "Babysitting & Childcare",
+    slug: "babysitting-childcare",
+    category: "Babysitting",
+    providerType: "home_service",
+    description: "Book trusted babysitting and attentive daytime or evening childcare at home.",
+    pricingType: "hourly",
+    basePrice: 349,
+    estimatedDurationMinutes: 120,
+    tags: ["babysitting", "babysitter", "childcare", "nanny", "kids", "hourly"]
+  },
+  {
     name: "Furniture Assembly",
     slug: "furniture-assembly",
     category: "Installation",

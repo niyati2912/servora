@@ -35,12 +35,16 @@ const createReview = async (req, res) => {
       });
     }
 
+    if (comment !== undefined && typeof comment !== "string") {
+      return res.status(400).json({ message: "Review comment must be text" });
+    }
+
     const review = await Review.create({
       booking: booking._id,
       reviewer: req.user._id,
       provider: booking.provider,
       rating: numericRating,
-      comment
+      comment: typeof comment === "string" ? comment.trim().slice(0, 1000) : undefined
     });
 
     // Recalculate the provider's average rating

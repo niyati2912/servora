@@ -16,7 +16,7 @@ const protect = async (req, res, next) => {
 
     if (!token) {
       return res.status(401).json({
-        message: "authentication is reqd"
+        message: "Authentication is required"
       });
     }
 
@@ -26,7 +26,7 @@ const protect = async (req, res, next) => {
 
     if (!user || !user.isActive) {
       return res.status(401).json({
-        message: "invalid token or the token is inactive"
+        message: "Invalid or inactive session"
       });
     }
 
@@ -36,7 +36,7 @@ const protect = async (req, res, next) => {
     next();
   } catch (error) {
     return res.status(401).json({
-      message: "invalid token"
+      message: "Invalid token"
     });
   }
 };
@@ -45,7 +45,7 @@ const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({
-        message: "authentication is reqd"
+        message: "Authentication is required"
       });
     }
 
@@ -55,7 +55,7 @@ const authorizeRoles = (...allowedRoles) => {
 
     if (!hasPermission) {
       return res.status(403).json({
-        message:"you dont have persmission"
+        message: "You do not have permission to perform this action"
       });
     }
 

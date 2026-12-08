@@ -18,7 +18,7 @@ router.get("/provider/:providerId", getProviderReviews);
 router.post(
   "/",
   protect,
-  authorizeRoles("customer"),
+  authorizeRoles("customer", "employer", "provider", "driver"),
   createReview
 );
 

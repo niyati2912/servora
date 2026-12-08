@@ -1,7 +1,8 @@
-
+# Dependencies
 node_modules/
 **/node_modules/
 
+# Environment variables (keep example templates)
 .env
 .env.*
 **/.env
@@ -9,30 +10,51 @@ node_modules/
 !.env.example
 !**/.env.example
 
+# Production builds & test coverage
 dist/
 **/dist/
 build/
 **/build/
 coverage/
+**/coverage/
 
-private_uploads/
-**/private_uploads/
-uploads/
-**/uploads/
+# Runtime-generated user uploads & private documents (preserve empty folder structure)
+uploads/*
+**/uploads/*
+!backend/uploads/avatars/
+backend/uploads/avatars/*
+!backend/uploads/avatars/.gitkeep
 
+private_uploads/*
+**/private_uploads/*
+!backend/private_uploads/driver_licenses/
+backend/private_uploads/driver_licenses/*
+!backend/private_uploads/driver_licenses/.gitkeep
 
+# Logs
+logs/
+**/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
+# Temporary & local database files
 *.sqlite
 *.sqlite3
+*.dump
+*.bak
 *.tmp
 *.temp
+temp_*
+.cache/
+**/.cache/
 
-
+# Operating system & editor files
 .DS_Store
 Thumbs.db
+desktop.ini
 .vscode/
 .idea/
+*.swp
+*.swo

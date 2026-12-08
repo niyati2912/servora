@@ -22,10 +22,10 @@ const createJob = async (req, res) => {
     if (
       !businessId ||
       !mongoose.Types.ObjectId.isValid(businessId) ||
-      !title?.trim() ||
-      !description?.trim() ||
-      !category?.trim() ||
-      !locality?.trim() ||
+      typeof title !== "string" || !title.trim() ||
+      typeof description !== "string" || !description.trim() ||
+      typeof category !== "string" || !category.trim() ||
+      typeof locality !== "string" || !locality.trim() ||
       !["full_time", "part_time", "contract", "temporary"].includes(employmentType)
     ) {
       return res.status(400).json({ message: "Missing or invalid job fields" });
@@ -43,8 +43,14 @@ const createJob = async (req, res) => {
       });
     }
 
-    const minSalary = salaryMin === undefined ? undefined : Number(salaryMin);
-    const maxSalary = salaryMax === undefined ? undefined : Number(salaryMax);
+    const minSalary =
+      salaryMin === undefined || salaryMin === null || salaryMin === ""
+        ? undefined
+        : Number(salaryMin);
+    const maxSalary =
+      salaryMax === undefined || salaryMax === null || salaryMax === ""
+        ? undefined
+        : Number(salaryMax);
 
     if (
       (minSalary !== undefined && (!Number.isFinite(minSalary) || minSalary < 0)) ||

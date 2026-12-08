@@ -19,7 +19,7 @@ const { protect, authorizeRoles } = require("./middleware/authMiddleware");
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 // Only public avatars are served statically; private driver licenses are restricted via /api/providers/me/driver-license
 app.use("/uploads/avatars", express.static(path.join(__dirname, "..", "uploads", "avatars")));
 
@@ -77,6 +77,10 @@ app.use((error, req, res, next) => {
 
   if (error.type === "entity.too.large") {
     return res.status(413).json({ message: "Request body is too large" });
+  }
+
+  if (error.name === "MulterError") {
+    return res.status(400).json({ message: error.message || "Invalid file upload" });
   }
 
   console.error("Unhandled error:", error);

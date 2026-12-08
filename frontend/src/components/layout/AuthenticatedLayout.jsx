@@ -12,7 +12,6 @@ import {
   BriefcaseBusiness,
   ClipboardList,
   Wrench,
-  Clock3,
   ShieldCheck,
   CarFront,
   Upload,
@@ -23,10 +22,8 @@ import {
   ChevronRight,
   ChevronDown,
   Menu,
-  X,
   LogOut,
   ArrowUpRight,
-  Search,
   LockKeyhole
 } from "lucide-react";
 import "./authenticated-layout.css";
@@ -48,7 +45,8 @@ const ROLE_CONFIGS = {
           { id: "book", label: "Explore Services", icon: Sparkles },
           { id: "activity", label: "My Bookings", icon: CalendarClock },
           { id: "post-request", label: "Custom Requests", icon: FileText },
-          { id: "jobs", label: "Explore Local Jobs", icon: BriefcaseBusiness }
+          { id: "jobs", label: "Explore Local Jobs", icon: BriefcaseBusiness },
+          { id: "applications", label: "My Applications", icon: ClipboardList }
         ]
       },
       {
@@ -107,7 +105,8 @@ const ROLE_CONFIGS = {
           { id: "overview", label: "Overview", icon: House },
           { id: "activity", label: "Ride Bookings & Trips", icon: CarFront },
           { id: "requests", label: "Available Ride Requests", icon: CalendarClock },
-          { id: "jobs", label: "Driver Vacancies", icon: BriefcaseBusiness }
+          { id: "jobs", label: "Driver Vacancies", icon: BriefcaseBusiness },
+          { id: "applications", label: "My Applications", icon: FileText }
         ]
       },
       {
@@ -170,15 +169,18 @@ const ROLE_CONFIGS = {
         items: [
           { id: "admin-overview", label: "System Overview", icon: ShieldCheck },
           { id: "admin-users", label: "User Management", icon: UsersRound },
+          { id: "admin-verifications", label: "Verification Queue", icon: Wrench },
           { id: "admin-jobs", label: "Job Postings", icon: BriefcaseBusiness },
           { id: "admin-bookings", label: "Booking Oversight", icon: CalendarClock },
-          { id: "admin-requests", label: "Service Requests", icon: FileText }
+          { id: "admin-requests", label: "Service Requests", icon: FileText },
+          { id: "admin-reports", label: "Safety Reports", icon: CircleHelp }
         ]
       },
       {
         title: "Account",
         items: [
           { id: "profile", label: "Admin Profile", icon: UserRound },
+          { id: "notifications", label: "Notifications", icon: Bell },
           { id: "settings", label: "Platform Security", icon: Settings },
           { id: "support", label: "System Help", icon: CircleHelp }
         ]
@@ -198,6 +200,7 @@ export default function AuthenticatedLayout({
   city = "Rajpura",
   onCityChange,
   cities = [],
+  notificationCount = 0,
   children
 }) {
   const [collapsed, setCollapsed] = useState(() => {
@@ -206,13 +209,17 @@ export default function AuthenticatedLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const workspaceRef = useRef(null);
   const userMenuRef = useRef(null);
 
   // Determine allowed roles for this authenticated user
   const userRoles = user?.roles || (user?.role ? [user.role] : ["customer"]);
-  const isAdmin = userRoles.includes("admin");
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.avatar]);
 
   // Strictly derive available workspaces from server-authorized user roles
   const allWorkspaceMeta = [
@@ -270,8 +277,8 @@ export default function AuthenticatedLayout({
     }
   }
 
-  const avatarUrl = user?.avatar
-    ? `${API_BASE.replace("/api", "")}${user.avatar}`
+  const avatarUrl = user?.avatar && !avatarFailed
+    ? `${API_BASE.replace(/\/api$/, "")}${user.avatar}`
     : null;
 
   return (
@@ -455,7 +462,7 @@ export default function AuthenticatedLayout({
               aria-label="Notifications"
             >
               <Bell size={16} />
-              <span className="auth-icon-badge" />
+              {notificationCount > 0 && <span className="auth-icon-badge" />}
             </button>
 
             {/* User Profile Pill & Dropdown */}
@@ -469,7 +476,7 @@ export default function AuthenticatedLayout({
               >
                 <div className="auth-user-avatar">
                   {avatarUrl ? (
-                    <img src={avatarUrl} alt="Avatar" />
+                    <img src={avatarUrl} alt="Avatar" onError={() => setAvatarFailed(true)} />
                   ) : (
                     (user?.name || "U").slice(0, 1).toUpperCase()
                   )}

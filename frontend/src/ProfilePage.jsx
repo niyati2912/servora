@@ -53,6 +53,8 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
   const [address, setAddress] = useState(user?.address || '');
 
   // Driver licence state
+  const [driverVerificationStatus, setDriverVerificationStatus] = useState('unverified');
+  const [driverVerificationNote, setDriverVerificationNote] = useState('');
   const [licenseInfo, setLicenseInfo] = useState(null);
   const [licensePreviewUrl, setLicensePreviewUrl] = useState(null);
   const [licenseFile, setLicenseFile] = useState(null);
@@ -75,6 +77,11 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
   const [passwordError, setPasswordError] = useState('');
 
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.avatar]);
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -115,6 +122,8 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
       });
       if (!res.ok) return;
       const data = await res.json();
+      setDriverVerificationStatus(data.profile?.verificationStatus || 'unverified');
+      setDriverVerificationNote(data.profile?.verificationNote || '');
       const lic = data.profile?.driverLicense;
       if (lic && lic.status === 'uploaded') {
         setLicenseInfo(lic);
@@ -127,7 +136,10 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
           if (fileRes.ok) {
             const blob = await fileRes.blob();
             const objectUrl = URL.createObjectURL(blob);
-            setLicensePreviewUrl(objectUrl);
+            setLicensePreviewUrl((prev) => {
+              if (prev) URL.revokeObjectURL(prev);
+              return objectUrl;
+            });
           }
         } catch (e) {
           console.error("Could not load licence preview:", e);
@@ -339,10 +351,11 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
                     boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                   }}
                 >
-                  {user?.avatar ? (
+                  {user?.avatar && !avatarFailed ? (
                     <img
-                      src={`${API_BASE.replace('/api', '')}${user.avatar}`}
+                      src={`${API_BASE.replace(/\/api$/, '')}${user.avatar}`}
                       alt={user?.name || 'User'}
+                      onError={() => setAvatarFailed(true)}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   ) : (
@@ -409,12 +422,22 @@ export default function ProfilePage({ user, onBackHome, onOpenDashboard, onUserU
                   Your official driving licence on file. This document is saved using Multer and attached to your driver profile.
                 </p>
               </div>
-              {licenseInfo && (
-                <span className="sev-tag" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
-                  <CheckCircle2 size={13} style={{ marginRight: '4px' }} /> Licence Uploaded
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="sev-tag" style={{ background: driverVerificationStatus === 'verified' ? '#ecfdf5' : driverVerificationStatus === 'rejected' ? '#fff0f4' : '#fff7e8', color: driverVerificationStatus === 'verified' ? '#047857' : driverVerificationStatus === 'rejected' ? '#ae244e' : '#95611b' }}>
+                  Verification: {driverVerificationStatus}
                 </span>
-              )}
+                {licenseInfo && (
+                  <span className="sev-tag" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
+                    <CheckCircle2 size={13} style={{ marginRight: '4px' }} /> Licence Uploaded
+                  </span>
+                )}
+              </div>
             </div>
+            {driverVerificationNote && (
+              <div className={`sev-alert ${driverVerificationStatus === 'rejected' ? 'sev-alert-error' : 'sev-alert-success'}`} style={{ margin: '12px 0' }}>
+                <AlertCircle size={16} /> Reviewer note: {driverVerificationNote}
+              </div>
+            )}
 
             {licenseNotice && (
               <div className="sev-alert sev-alert-success" style={{ margin: '14px 0' }}>

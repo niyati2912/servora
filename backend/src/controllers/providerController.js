@@ -285,6 +285,9 @@ const uploadMyDriverLicense = async (req, res) => {
       uploadedAt: new Date(),
       status: "uploaded"
     };
+    profile.verificationStatus = "pending";
+    profile.verificationNote = "";
+    profile.verifiedAt = undefined;
 
     await profile.save();
 
@@ -296,7 +299,8 @@ const uploadMyDriverLicense = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: "Licence uploaded.",
+      message: "Licence uploaded and submitted for verification.",
+      verificationStatus: profile.verificationStatus,
       driverLicense: {
         originalName: profile.driverLicense.originalName,
         mimeType: profile.driverLicense.mimeType,

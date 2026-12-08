@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Star, CheckCircle2, Quote, Sparkles } from 'lucide-react';
+import { Star, Sparkles } from 'lucide-react';
 
 const REVIEWS_ROW_1 = [
   {

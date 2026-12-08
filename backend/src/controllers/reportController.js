@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const Report = require("../models/Report");
 
 // Submit a report
@@ -24,8 +25,12 @@ const createReport = async (req, res) => {
       return res.status(400).json({ message: "A valid targetId is required" });
     }
 
-    if (!reason || !reason.trim()) {
+    if (!reason || typeof reason !== "string" || !reason.trim()) {
       return res.status(400).json({ message: "Reason is required" });
+    }
+
+    if (details !== undefined && typeof details !== "string") {
+      return res.status(400).json({ message: "Details must be text" });
     }
 
     const report = await Report.create({
@@ -33,7 +38,7 @@ const createReport = async (req, res) => {
       targetType,
       targetId,
       reason: reason.trim(),
-      details
+      details: typeof details === "string" ? details.trim().slice(0, 2000) : undefined
     });
 
     return res.status(201).json({
@@ -95,6 +100,10 @@ const getAllReports = async (req, res) => {
 // Admin changes report status
 const updateReportStatus = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid report ID" });
+    }
+
     const { status } = req.body;
     const allowedStatuses = ["reviewing", "resolved", "dismissed"];
 

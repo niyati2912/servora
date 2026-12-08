@@ -22,12 +22,15 @@ export default function AuthModal({ open, onClose, onLogin, defaultCity = 'Rajpu
   useEffect(() => {
     if (open) {
       setCity(localStorage.getItem('sevoraCity') || defaultCity || 'Rajpura');
-    } else {
-      setError('');
-      setMessage('');
-      setLoading(false);
+      const onKey = (event) => event.key === 'Escape' && !loading && onClose();
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
     }
-  }, [open, defaultCity]);
+    setError('');
+    setMessage('');
+    setLoading(false);
+    return undefined;
+  }, [open, defaultCity, loading, onClose]);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -48,9 +51,12 @@ export default function AuthModal({ open, onClose, onLogin, defaultCity = 'Rajpu
       setError('Password must contain at least 8 characters.');
       return;
     }
-    if (mode === 'signup' && phone.replace(/\D/g, '').length < 10) {
-      setError('Please enter a valid phone number with at least 10 digits.');
-      return;
+    if (mode === 'signup') {
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 15) {
+        setError('Please enter a valid phone number with 10 to 15 digits.');
+        return;
+      }
     }
     if (mode === 'signup' && !address.trim()) {
       setError('Please enter your address so bookings can be pre-filled.');
@@ -149,7 +155,7 @@ export default function AuthModal({ open, onClose, onLogin, defaultCity = 'Rajpu
                     <span className="auth-input-wrap"><Phone size={17} /><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="10-digit mobile number" minLength={10} required /></span>
                   </label>
                   <label className="auth-label">City / service area
-                    <span className="auth-input-wrap"><MapPin size={17} /><select className="auth-inline-select" value={city} onChange={e => { setCity(e.target.value); localStorage.setItem('sevoraCity', e.target.value); }} required>{cities.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}</select></span>
+                    <span className="auth-input-wrap"><MapPin size={17} /><select className="auth-inline-select" value={city} onChange={e => setCity(e.target.value)} required>{cities.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}</select></span>
                   </label>
                   <label className="auth-label">Full address
                     <span className="auth-input-wrap auth-address-wrap"><MapPin size={17} /><textarea autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, locality and PIN code" rows={2} required /></span>

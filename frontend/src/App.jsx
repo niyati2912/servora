@@ -3,23 +3,24 @@ import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 're
 import { AnimatePresence, motion } from 'framer-motion';
 import AuthModal from './AuthModal';
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BriefcaseBusiness, Crown,
+  ArrowRight, ArrowUpRight, Baby, BadgeCheck, BriefcaseBusiness,
   Check, ChevronDown, ChevronRight, Clock3, HeartHandshake, House, MapPin,
   Menu, Search, ShieldCheck, Sparkles, Star, Wrench, X, Zap, CookingPot,
   CarFront, CalendarDays, HandHeart, UsersRound, MessageCircle, CircleHelp,
-  Leaf, Hammer, Building2, Navigation, CheckCircle2, Phone
+  Leaf, Navigation, CheckCircle2, Phone
 } from 'lucide-react';
 import { cities, fallbackServices, faqItems, servicePhotos } from './data';
 import CityIllustration from "./CityIllustration";
+import CityNetworkMap from "./CityNetworkMap";
 import RoleDashboard from "./RoleDashboard";
 import ReviewsCarousel from "./ReviewsCarousel";
-import ProfilePage from "./ProfilePage";
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
 
 const categoryMeta = [
   { name: 'Household Help', label: 'House help', icon: HandHeart, color: 'rose' },
   { name: 'Cleaning', label: 'Cleaning', icon: Sparkles, color: 'peach' },
+  { name: 'Babysitting', label: 'Babysitting', icon: Baby, color: 'pink' },
   { name: 'Cooking', label: 'Home cook', icon: CookingPot, color: 'lavender' },
   { name: 'Plumbing', label: 'Plumbing', icon: Wrench, color: 'blue' },
   { name: 'Electrical', label: 'Electrical', icon: Zap, color: 'yellow' },
@@ -32,11 +33,12 @@ function getServiceImage(service) {
   if (service?.imageUrl) return service.imageUrl;
   if (service?.imageKey && servicePhotos[service.imageKey]) return servicePhotos[service.imageKey];
   const description = [service?.name, service?.slug, service?.category, ...(service?.tags || [])].filter(Boolean).join(' ').toLowerCase();
+  if (/babysit|childcare|nanny|kids/.test(description)) return servicePhotos.babysitting;
   if (/driver|chauffeur|trip|car/.test(description)) return servicePhotos.driver;
   if (/cook|cooking|meal|kitchen/.test(description)) return servicePhotos.cook;
   if (/electric|appliance|ac service|air conditioner/.test(description)) return servicePhotos.electrical;
   if (/plumb|pipe|tap|leak/.test(description)) return servicePhotos.plumbing;
-  if (/clean|deep clean|bathroom|laundry/.test(description)) return servicePhotos.cleaning;
+  if (/clean|deep clean|bathroom/.test(description)) return servicePhotos.cleaning;
   return servicePhotos.house;
 }
 
@@ -291,13 +293,13 @@ function ServiceModal({
     };
   }), []);
 
-  const allowedSlots = BOOKING_SLOTS.filter((slot) => {
+  const allowedSlots = useMemo(() => BOOKING_SLOTS.filter((slot) => {
     if (bookingDate !== localDateKey(new Date())) return true;
     const [hours, minutes] = slot.value.split(':').map(Number);
     const slotDate = new Date();
     slotDate.setHours(hours, minutes, 0, 0);
     return slotDate.getTime() > Date.now() + 30 * 60 * 1000;
-  });
+  }), [bookingDate]);
 
   useEffect(() => {
     if (!allowedSlots.some((slot) => slot.value === bookingTime)) {
@@ -334,8 +336,9 @@ function ServiceModal({
       setBookingMessage('Enter a pickup and destination for the driver.');
       return;
     }
-    if (!phone.trim()) {
-      setBookingMessage('Add a contact number so the professional can reach you.');
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!phone.trim() || phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setBookingMessage('Add a valid contact number (10 to 15 digits) so the professional can reach you.');
       return;
     }
 
@@ -468,7 +471,7 @@ function ServiceModal({
   );
 }
 
-function BookingHistoryModal({ open, onClose, refreshKey }) {
+function BookingHistoryModal({ open, onClose, refreshKey, onOpenWorkspace }) {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -512,6 +515,13 @@ function BookingHistoryModal({ open, onClose, refreshKey }) {
               <div className="my-booking-right"><span className={`booking-status status-${booking.status}`}>{String(booking.status || 'pending').replaceAll('_', ' ')}</span>{typeof booking.quotedPrice === 'number' && <strong>₹{booking.quotedPrice.toLocaleString('en-IN')}</strong>}</div>
             </article>;
           })}</div>
+          {onOpenWorkspace && (
+            <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="button button-pink button-small" onClick={() => { onClose(); onOpenWorkspace(); }}>
+                Manage in My Workspace <ArrowRight size={15} />
+              </button>
+            </div>
+          )}
         </motion.section>
       </motion.div>}
     </AnimatePresence>
@@ -557,7 +567,7 @@ function WorkModal({ open, onClose, selectedCity, currentUser, onNeedLogin, onTo
       const response = await fetch(`${API_BASE}/applications`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ jobId: job._id, coverLetter: (coverLetters[job._id] || '').trim() })
+        body: JSON.stringify({ jobId: job._id, city: selectedCity, coverLetter: (coverLetters[job._id] || '').trim() })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || 'Application could not be submitted.');
@@ -664,10 +674,36 @@ function App() {
 
   useEffect(() => {
     const savedToken = localStorage.getItem('sevoraToken');
-    if (savedToken && !document.cookie.includes('token=')) {
+    if (!savedToken) return undefined;
+
+    if (!document.cookie.includes('token=')) {
       document.cookie = `token=${savedToken}; path=/; max-age=86400; SameSite=Lax`;
       document.cookie = `sevora_token=${savedToken}; path=/; max-age=86400; SameSite=Lax`;
     }
+
+    let cancelled = false;
+    fetch(`${API_BASE}/auth/me`, {
+      headers: { Authorization: `Bearer ${savedToken}` }
+    })
+      .then(async (res) => {
+        if (res.status === 401) {
+          localStorage.removeItem('sevoraToken');
+          localStorage.removeItem('sevoraUser');
+          document.cookie = 'token=; path=/; max-age=0;';
+          document.cookie = 'sevora_token=; path=/; max-age=0;';
+          if (!cancelled) setCurrentUser(null);
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && data.user) {
+          localStorage.setItem('sevoraUser', JSON.stringify(data.user));
+          setCurrentUser(data.user);
+        }
+      })
+      .catch(() => {});
+
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -732,6 +768,10 @@ function App() {
       ? 'admin'
       : (user.roles && user.roles[0]) || user.role || 'customer';
     const primaryTab = primaryRole === 'admin' ? 'admin-overview' : 'overview';
+    if (selectedService || workOpen) {
+      setToast(`Welcome, ${user.name}! You can now submit your request.`);
+      return;
+    }
     navigate(`/app/${primaryRole}/${primaryTab}`);
     setToast(`Welcome back, ${user.name}!`);
   };
@@ -749,6 +789,7 @@ function App() {
 
   const categoryIcon = (category) => {
     const name = (category || '').toLowerCase();
+    if (name.includes('babysit') || name.includes('child')) return Baby;
     if (name.includes('clean')) return Sparkles;
     if (name.includes('cook')) return CookingPot;
     if (name.includes('driver')) return CarFront;
@@ -905,7 +946,7 @@ function App() {
               <div className="hero-under-search"><span className="avatar-stack"><span>N</span><span>S</span><span>+</span></span><p><strong>Local people. Real-world help.</strong><br />Built around your everyday routine.</p><div className="hero-trust-note"><ShieldCheck size={17} /> Trust comes first</div></div>
             </motion.div>
             <motion.div className="hero-art" initial={{ opacity: 0, scale: .97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .75, delay: .1 }}>
-              <div className="hero-photo-main"><img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1300&q=90" alt="A bright, tidy home with cleaning supplies ready" onError={e => { e.currentTarget.style.display = 'none'; }} /><div className="hero-photo-overlay" /><div className="hero-photo-caption"><span>THE SEVORA FEELING</span><strong>One less thing<br />on your mind.</strong></div><div className="hero-photo-sticker"><div className="sticker-icon"><HeartHandshake size={24} /></div><div><strong>Help that fits your life</strong><small>From quick tasks to skilled work</small></div></div></div>
+              <div className="hero-photo-main"><img src="/images/household-help.jpg" alt="A bright, tidy home living space" onError={e => { e.currentTarget.style.display = 'none'; }} /><div className="hero-photo-overlay" /><div className="hero-photo-caption"><span>THE SEVORA FEELING</span><strong>One less thing<br />on your mind.</strong></div><div className="hero-photo-sticker"><div className="sticker-icon"><HeartHandshake size={24} /></div><div><strong>Help that fits your life</strong><small>From quick tasks to skilled work</small></div></div></div>
               <div className="hero-floating-card floating-top"><span className="floating-icon pink-icon"><BadgeCheck size={20} /></span><span><strong>People-first</strong><small>Everyday help, made easier</small></span></div>
               <div className="hero-floating-card floating-bottom"><span className="floating-icon purple-icon"><MapPin size={20} /></span><span><strong>Close to home</strong><small>Punjab · Chandigarh · Haryana</small></span></div>
               <div className="hero-doodle"><span>✳</span><i>✦</i></div>
@@ -931,15 +972,21 @@ function App() {
 
         <section className="feature-section section-pad">
           <div className="shell feature-layout">
-            <div className="feature-image-panel"><img src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=85" alt="A clean, warm kitchen ready for everyday life" loading="lazy" /><span className="feature-image-tag"><Leaf size={15} /> Made for real life</span><div className="feature-bubble"><span>✳</span><strong>Room to breathe.</strong><small>That's the whole point.</small></div></div>
+            <div className="feature-image-panel"><img src="/images/home-cook.jpg" alt="Warm home-cooked meal preparation in a clean kitchen" loading="lazy" /><span className="feature-image-tag"><Leaf size={15} /> Made for real life</span><div className="feature-bubble"><span>✳</span><strong>Room to breathe.</strong><small>That's the whole point.</small></div></div>
             <div className="feature-copy"><div className="eyebrow"><span className="eyebrow-dot" /> GOOD HELP SHOULD FEEL GOOD</div><h2>More time for<br /><span>your kind of life.</span></h2><p>Some days need a quick hand. Others need someone who knows exactly what they're doing. Sevora brings both kinds of help into one thoughtful local experience.</p><div className="feature-points"><div><span className="point-check"><Check size={16} /></span><div><strong>From everyday to expert</strong><p>Household support and skilled services, in one place.</p></div></div><div><span className="point-check"><Check size={16} /></span><div><strong>One step at a time</strong><p>Choose a service, explore your area and plan what you need.</p></div></div><div><span className="point-check"><Check size={16} /></span><div><strong>Work that works both ways</strong><p>A space for customers and local professionals to connect.</p></div></div></div><button className="button button-dark" onClick={() => scrollTo('how-it-works')}>How Sevora works <ArrowRight size={17} /></button></div>
           </div>
         </section>
 
         <section className="cities-section section-pad" id="cities">
           <div className="shell">
-            <SectionHeading eyebrow="A LOCAL KIND OF LOVE" title="Your city. Your people." accent="Your Sevora." subtitle="Starting with the places we know, growing one neighbourhood at a time." />
+            <SectionHeading eyebrow="A LOCAL KIND OF LOVE" title="Your city. Your people." accent="Your Sevora." subtitle="Starting with the places we know, connected across every neighbouring corridor." />
             <div className="cities-search-row"><div className="cities-search"><Search size={18} /><input value={citySearch} onChange={e => { setCitySearch(e.target.value); if (e.target.value) setShowAllCities(true); }} placeholder="Find your city or nearby area" aria-label="Find your city" />{citySearch && <button onClick={() => setCitySearch('')} aria-label="Clear city search"><X size={16} /></button>}</div><span className="cities-search-caption"><MapPin size={15} /> Punjab · Chandigarh · Haryana</span></div>
+            <CityNetworkMap
+              selectedCity={selectedCity}
+              searchQuery={citySearch}
+              onSelectCity={(cityName) => handleSelectCity(cityName, false)}
+              onExploreCity={(cityName) => handleSelectCity(cityName, true)}
+            />
             <div className="cities-grid">{visibleCities.map((city, index) => <motion.button type="button" key={city.name} aria-pressed={selectedCity === city.name} className={`city-card city-card-${index % 6} ${selectedCity === city.name ? 'city-card-selected' : ''}`} onClick={() => handleSelectCity(city.name, true)} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .1 }} transition={{ duration: .28, delay: (index % 6) * .025 }}>
               <span className="city-card-copy"><small>{city.region.toUpperCase()}</small><strong>{city.name}</strong><span className="city-landmark">{city.landmark}</span><span className="city-explore-label">Choose this area <ArrowUpRight size={14} /></span></span><span className="city-art" aria-hidden="true"><CityIllustration type={city.art} /></span><span className="city-card-arrow" aria-hidden="true"><ArrowUpRight size={17} /></span>
             </motion.button>)}</div>
@@ -972,9 +1019,8 @@ function App() {
                       setAuthOpen(true);
                     }
                   }}
-                  style={{ marginLeft: '10px' }}
                 >
-                  <BriefcaseBusiness size={16} style={{ marginRight: '6px' }} /> Are you hiring? Post a Job
+                  <BriefcaseBusiness size={16} /> Are you hiring? Post a Job
                 </button>
                 <span><UsersRound size={16} /> A marketplace for both sides</span>
               </div></div><div className="work-cta-graphic"><div className="graphic-ring ring-one" /><div className="graphic-ring ring-two" /><div className="graphic-center"><HeartHandshake size={54} /></div><div className="graphic-pill graphic-pill-one"><span>✳</span> Skills that matter</div><div className="graphic-pill graphic-pill-two"><span>↗</span> Local opportunity</div><div className="graphic-pill graphic-pill-three"><span>♡</span> People first</div></div></div></section>
@@ -989,7 +1035,12 @@ function App() {
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onLogin={handleLogin} defaultCity={selectedCity} />
       <CityPicker open={cityPickerOpen} onClose={() => setCityPickerOpen(false)} selectedCity={selectedCity} onSelect={(cityName) => handleSelectCity(cityName, false)} />
       <ServiceModal service={selectedService} onClose={() => setSelectedService(null)} selectedCity={selectedCity} onLocationClick={() => setCityPickerOpen(true)} currentUser={currentUser} onNeedLogin={() => setAuthOpen(true)} onBooked={handleBookingCreated} />
-      <BookingHistoryModal open={bookingsOpen} onClose={() => setBookingsOpen(false)} refreshKey={bookingsRefreshKey} />
+      <BookingHistoryModal
+        open={bookingsOpen}
+        onClose={() => setBookingsOpen(false)}
+        refreshKey={bookingsRefreshKey}
+        onOpenWorkspace={currentUser ? () => navigate(`/app/${primaryRole}/activity`) : undefined}
+      />
       <WorkModal open={workOpen} onClose={() => setWorkOpen(false)} selectedCity={selectedCity} currentUser={currentUser} onNeedLogin={() => setAuthOpen(true)} onToast={setToast} />
       <Toast toast={toast} onClose={() => setToast('')} />
     </div>
