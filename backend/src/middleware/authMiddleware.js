@@ -11,7 +11,14 @@ const protect = async (req, res, next) => {
       token = authHeader.split(" ")[1];
     } else if (req.headers.cookie) {
       const match = req.headers.cookie.match(/(?:^|;\s*)(?:token|sevora_token)=([^;]+)/);
-      if (match) token = match[1];
+
+      if (match) {
+        try {
+          token = decodeURIComponent(match[1]);
+        } catch {
+          token = match[1];
+        }
+      }
     }
 
     if (!token) {
@@ -33,6 +40,7 @@ const protect = async (req, res, next) => {
     req.user = user;
     req.tokenRole = decoded.role || (user.roles && user.roles[0]) || "customer";
     req.tokenRoles = decoded.roles || user.roles || ["customer"];
+
     next();
   } catch (error) {
     return res.status(401).json({
@@ -49,7 +57,9 @@ const authorizeRoles = (...allowedRoles) => {
       });
     }
 
-    const hasPermission = req.user.roles.some(role =>
+    const userRoles = Array.isArray(req.user.roles) ? req.user.roles : [];
+
+    const hasPermission = userRoles.some(role =>
       allowedRoles.includes(role)
     );
 
