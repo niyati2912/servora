@@ -1,3 +1,4 @@
+
 import { useMemo } from "react";
 import { ArrowRight, MapPin, Route } from "lucide-react";
 import { cities, cityConnections } from "./data";
@@ -26,16 +27,26 @@ const labelOffsets = {
   Yamunanagar: { dx: 0, dy: -14, anchor: "middle" }
 };
 
-export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelectCity, onExploreCity }) {
-  const activeName = cityByName.has(selectedCity) ? selectedCity : "Rajpura";
+export default function CityNetworkMap({
+  selectedCity,
+  searchQuery = "",
+  onSelectCity,
+  onExploreCity
+}) {
+  const activeName = cityByName.has(selectedCity)
+    ? selectedCity
+    : "Rajpura";
+
   const activeCity = cityByName.get(activeName);
 
   const connectedNeighbors = useMemo(() => {
     const neighbors = new Set();
+
     cityConnections.forEach(([a, b]) => {
       if (a === activeName) neighbors.add(b);
       if (b === activeName) neighbors.add(a);
     });
+
     return [...neighbors];
   }, [activeName]);
 
@@ -45,14 +56,30 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
     <div className="city-network-card">
       <div className="city-network-header">
         <div>
-          <span className="city-network-kicker"><Route size={14} /> CONNECTED CORRIDOR NETWORK</span>
-          <h3>Live Service Corridors Across Punjab, Chandigarh &amp; Haryana</h3>
-          <p>Click any city pin to trace directly connected nearby service hubs and corridors.</p>
+          <span className="city-network-kicker">
+            <Route size={14} /> CONNECTED CORRIDOR NETWORK
+          </span>
+
+          <h3>
+            Live Service Corridors Across Punjab, Chandigarh &amp; Haryana
+          </h3>
+
+          <p>
+            Click any city pin to trace directly connected nearby service
+            hubs and corridors.
+          </p>
         </div>
+
         <div className="city-network-legend">
-          <span><i className="legend-dot legend-active" /> Selected Hub</span>
-          <span><i className="legend-dot legend-connected" /> Connected Route</span>
-          <span><i className="legend-dot legend-node" /> Service Area</span>
+          <span>
+            <i className="legend-dot legend-active" /> Selected Hub
+          </span>
+          <span>
+            <i className="legend-dot legend-connected" /> Connected Route
+          </span>
+          <span>
+            <i className="legend-dot legend-node" /> Service Area
+          </span>
         </div>
       </div>
 
@@ -64,16 +91,28 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
           aria-label={`Interactive regional map showing cities connected to ${activeName}`}
         >
           <defs>
-            <radialGradient id="sevoraMapGlow" cx="62%" cy="46%" r="55%">
+            <radialGradient
+              id="sevoraMapGlow"
+              cx="62%"
+              cy="46%"
+              r="55%"
+            >
               <stop offset="0%" stopColor="#ffd7e8" stopOpacity="0.65" />
               <stop offset="65%" stopColor="#fff4f9" stopOpacity="0.35" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <rect x="0" y="0" width="860" height="500" rx="18" fill="url(#sevoraMapGlow)" />
+          <rect
+            x="0"
+            y="0"
+            width="860"
+            height="500"
+            rx="18"
+            fill="url(#sevoraMapGlow)"
+          />
 
-          {/* Subtle regional radar rings centered near Tricity / Rajpura */}
+          {/* Subtle regional radar rings */}
           {[110, 210, 320, 440].map((r) => (
             <circle
               key={r}
@@ -87,16 +126,28 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
           ))}
 
           {/* Regional watermarks */}
-          <text x="195" y="265" className="map-region-watermark">PUNJAB</text>
-          <text x="688" y="110" className="map-region-watermark">TRICITY</text>
-          <text x="720" y="405" className="map-region-watermark">HARYANA</text>
+          <text x="195" y="265" className="map-region-watermark">
+            PUNJAB
+          </text>
+
+          <text x="688" y="110" className="map-region-watermark">
+            TRICITY
+          </text>
+
+          <text x="720" y="405" className="map-region-watermark">
+            HARYANA
+          </text>
 
           {/* Base connection lines */}
           {cityConnections.map(([aName, bName]) => {
             const a = cityByName.get(aName);
             const b = cityByName.get(bName);
+
             if (!a || !b) return null;
-            const isConnected = aName === activeName || bName === activeName;
+
+            const isConnected =
+              aName === activeName || bName === activeName;
+
             return (
               <g key={`${aName}-${bName}`}>
                 <line
@@ -104,8 +155,13 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
                   y1={a.y}
                   x2={b.x}
                   y2={b.y}
-                  className={isConnected ? "city-edge city-edge-base-active" : "city-edge"}
+                  className={
+                    isConnected
+                      ? "city-edge city-edge-base-active"
+                      : "city-edge"
+                  }
                 />
+
                 {isConnected && (
                   <line
                     x1={a.x}
@@ -123,16 +179,29 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
           {cities.map((c) => {
             const isSelected = c.name === activeName;
             const isNeighbor = connectedNeighbors.includes(c.name);
-            const isSearchMatch = !query || `${c.name} ${c.region}`.toLowerCase().includes(query);
-            const offset = labelOffsets[c.name] || { dx: 0, dy: -14, anchor: "middle" };
+
+            const isSearchMatch =
+              !query ||
+              `${c.name} ${c.region}`.toLowerCase().includes(query);
+
+            const offset = labelOffsets[c.name] || {
+              dx: 0,
+              dy: -14,
+              anchor: "middle"
+            };
 
             return (
               <g
                 key={c.name}
-                className={`city-node ${isSelected ? "is-selected" : ""} ${isNeighbor ? "is-neighbor" : ""} ${!isSearchMatch ? "is-dimmed" : ""}`}
+                className={`city-node ${
+                  isSelected ? "is-selected" : ""
+                } ${isNeighbor ? "is-neighbor" : ""} ${
+                  !isSelected && !isNeighbor ? "is-dimmed" : ""
+                }`}
                 onClick={() => onSelectCity?.(c.name)}
                 role="button"
                 tabIndex={0}
+                aria-pressed={isSelected}
                 aria-label={`Select ${c.name}, ${c.region}`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -141,13 +210,26 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
                   }
                 }}
               >
-                {isSelected && <circle cx={c.x} cy={c.y} r="18" className="city-node-pulse" />}
+                <title>
+                  {`${c.name} (${c.region}) — ${c.landmark}`}
+                </title>
+
+                {isSelected && (
+                  <circle
+                    cx={c.x}
+                    cy={c.y}
+                    r="18"
+                    className="city-node-pulse"
+                  />
+                )}
+
                 <circle
                   cx={c.x}
                   cy={c.y}
                   r={isSelected ? 8.5 : isNeighbor ? 6.5 : 5}
                   className="city-node-dot"
                 />
+
                 <text
                   x={c.x + offset.dx}
                   y={c.y + offset.dy}
@@ -169,8 +251,12 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
             <strong>{activeCity?.name}</strong>
             <span>({activeCity?.region})</span>
           </div>
+
           <div className="city-network-links">
-            <small>Connected corridors ({connectedNeighbors.length}):</small>
+            <small>
+              Connected corridors ({connectedNeighbors.length}):
+            </small>
+
             {connectedNeighbors.map((neighbor) => (
               <button
                 key={neighbor}
@@ -183,6 +269,7 @@ export default function CityNetworkMap({ selectedCity, searchQuery = "", onSelec
             ))}
           </div>
         </div>
+
         {onExploreCity && (
           <button
             type="button"
