@@ -13,42 +13,48 @@ const getServices = async (req, res) => {
       isActive: true
     };
 
-const { providerType, category, q } = req.query;
+    const { providerType, category, q } = req.query;
 
-if (providerType !== undefined && providerType !== "") {
-    if (
-        typeof providerType !== "string" ||
-        !["home_service", "driver"].includes(providerType.trim())
-    ) {
+    if (providerType !== undefined) {
+      if (typeof providerType !== "string") {
         return res.status(400).json({
-            message: "providerType must be home_service or driver"
+          message: "providerType must be home_service or driver"
         });
+      }
+
+      const trimmedProviderType = providerType.trim();
+      if (trimmedProviderType) {
+        if (!["home_service", "driver"].includes(trimmedProviderType)) {
+          return res.status(400).json({
+            message: "providerType must be home_service or driver"
+          });
+        }
+
+        filter.providerType = trimmedProviderType;
+      }
     }
 
-    filter.providerType = providerType.trim();
-}
-
-if (typeof category === "string" && category.trim()) {
-    filter.category = {
+    if (typeof category === "string" && category.trim()) {
+      filter.category = {
         $regex: `^${escapeRegex(category.trim())}$`,
         $options: "i"
-    };
-}
+      };
+    }
 
-if (typeof q === "string" && q.trim()) {
-    const safeQuery = q.trim().slice(0, 100);
-    const searchRegex = {
+    if (typeof q === "string" && q.trim()) {
+      const safeQuery = q.trim().slice(0, 100);
+      const searchRegex = {
         $regex: escapeRegex(safeQuery),
         $options: "i"
-    };
+      };
 
-    filter.$or = [
+      filter.$or = [
         { name: searchRegex },
         { description: searchRegex },
         { category: searchRegex },
         { tags: searchRegex }
-    ];
-}
+      ];
+    }
 
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);

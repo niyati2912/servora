@@ -103,9 +103,9 @@ const REVIEWS_ROW_2 = [
   }
 ];
 
-function ReviewCard({ review }) {
+function ReviewCard({ review, ariaHidden = false }) {
   return (
-    <article className="sev-review-card">
+    <article className="sev-review-card" aria-hidden={ariaHidden || undefined}>
       <div className="sev-review-top">
         <div className="sev-review-stars" aria-label={`${review.rating} out of 5 stars`}>
           {Array.from({ length: review.rating }).map((_, i) => (
@@ -138,7 +138,9 @@ function ReviewCard({ review }) {
 }
 
 export default function ReviewsCarousel() {
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const isPaused = isHovered || isFocused;
 
   // Duplicate arrays to create continuous infinite marquee effect
   const doubleRow1 = [...REVIEWS_ROW_1, ...REVIEWS_ROW_1];
@@ -165,17 +167,26 @@ export default function ReviewsCarousel() {
         className="sev-marquee-wrapper"
         role="region"
         aria-label="Community testimonials carousel"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocusCapture={() => setIsPaused(true)}
-        onBlurCapture={() => setIsPaused(false)}
+        tabIndex={0}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocusCapture={() => setIsFocused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setIsFocused(false);
+          }
+        }}
       >
         {/* ROW 1: Slides Left */}
         <div
           className={`sev-marquee-track sev-marquee-left ${isPaused ? 'paused' : ''}`}
         >
           {doubleRow1.map((review, index) => (
-            <ReviewCard key={`r1-${review.id}-${index}`} review={review} />
+            <ReviewCard
+              key={`r1-${review.id}-${index}`}
+              review={review}
+              ariaHidden={index >= REVIEWS_ROW_1.length}
+            />
           ))}
         </div>
 
@@ -184,7 +195,11 @@ export default function ReviewsCarousel() {
           className={`sev-marquee-track sev-marquee-right ${isPaused ? 'paused' : ''}`}
         >
           {doubleRow2.map((review, index) => (
-            <ReviewCard key={`r2-${review.id}-${index}`} review={review} />
+            <ReviewCard
+              key={`r2-${review.id}-${index}`}
+              review={review}
+              ariaHidden={index >= REVIEWS_ROW_2.length}
+            />
           ))}
         </div>
 

@@ -22,28 +22,28 @@ const createReport = async (req, res) => {
     }
 
     if (
-  !targetId ||
-  typeof targetId !== "string" ||
-  !mongoose.isValidObjectId(targetId)
-) {
-  return res.status(400).json({ message: "A valid targetId is required" });
-}
+      !targetId ||
+      typeof targetId !== "string" ||
+      !mongoose.isValidObjectId(targetId)
+    ) {
+      return res.status(400).json({ message: "A valid targetId is required" });
+    }
 
-if (!reason || typeof reason !== "string" || !reason.trim()) {
-  return res.status(400).json({ message: "Reason is required" });
-}
+    if (!reason || typeof reason !== "string" || !reason.trim()) {
+      return res.status(400).json({ message: "Reason is required" });
+    }
 
-if (details !== undefined && typeof details !== "string") {
-  return res.status(400).json({ message: "Details must be text" });
-}
+    if (details !== undefined && typeof details !== "string") {
+      return res.status(400).json({ message: "Details must be text" });
+    }
 
-const report = await Report.create({
-  reporter: req.user._id,
-  targetType,
-  targetId,
-  reason: reason.trim().slice(0, 200),
-  details: typeof details === "string" ? details.trim().slice(0, 2000) : undefined
-});
+    const report = await Report.create({
+      reporter: req.user._id,
+      targetType,
+      targetId,
+      reason: reason.trim().slice(0, 200),
+      details: typeof details === "string" ? details.trim().slice(0, 2000) : undefined
+    });
 
     return res.status(201).json({
       message: "Report submitted successfully",

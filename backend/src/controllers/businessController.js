@@ -26,22 +26,24 @@ const createBusiness = async (req, res) => {
     }
 
     const business = await Business.create({
-    owner: req.user._id,
-    name: name.trim(),
-    description: typeof description === "string" ? description.trim() : "",
-    category: category.trim(),
-    address: address.trim(),
-    locality: locality.trim()
-});
-return res.status(201).json({
-  message: "Business created successfully",
-  business
-});
-} catch (error) {
-  console.error("Create business error:", error);
-  return res.status(500).json({ message: "Internal server error" });
-}
+      owner: req.user._id,
+      name: name.trim(),
+      description: typeof description === "string" ? description.trim() : "",
+      category: category.trim(),
+      address: address.trim(),
+      locality: locality.trim()
+    });
+
+    return res.status(201).json({
+      message: "Business created successfully",
+      business
+    });
+  } catch (error) {
+    console.error("Create business error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
 };
+
 const getBusinesses = async (req, res) => {
   try {
     const filter = { isActive: true };
@@ -60,7 +62,6 @@ const getBusinesses = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();
-   
 
     return res.status(200).json({
       count: businesses.length,

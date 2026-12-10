@@ -196,7 +196,7 @@ export default function CityNetworkMap({
                 className={`city-node ${
                   isSelected ? "is-selected" : ""
                 } ${isNeighbor ? "is-neighbor" : ""} ${
-                  !isSelected && !isNeighbor ? "is-dimmed" : ""
+                  !isSearchMatch ? "is-dimmed" : ""
                 }`}
                 onClick={() => onSelectCity?.(c.name)}
                 role="button"
