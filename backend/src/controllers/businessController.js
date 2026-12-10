@@ -26,42 +26,41 @@ const createBusiness = async (req, res) => {
     }
 
     const business = await Business.create({
-      owner: req.user._id,
-      name,
-      description,
-      category,
-      address,
-      locality
-    });
-
-    return res.status(201).json({
-      message: "Business created successfully",
-      business
-    });
-  } catch (error) {
-    console.error("Create business error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  }
+    owner: req.user._id,
+    name: name.trim(),
+    description: typeof description === "string" ? description.trim() : "",
+    category: category.trim(),
+    address: address.trim(),
+    locality: locality.trim()
+});
+return res.status(201).json({
+  message: "Business created successfully",
+  business
+});
+} catch (error) {
+  console.error("Create business error:", error);
+  return res.status(500).json({ message: "Internal server error" });
+}
 };
-
 const getBusinesses = async (req, res) => {
   try {
     const filter = { isActive: true };
 
-    if (req.query.category) {
-      // String() stops query-string objects (category[$ne]=x) reaching Mongo.
-      filter.category = String(req.query.category);
+    if (typeof req.query.category === "string" && req.query.category.trim()) {
+      filter.category = req.query.category.trim();
     }
 
-    if (req.query.locality) {
+    if (typeof req.query.locality === "string" && req.query.locality.trim()) {
       // User input must be escaped before it becomes a regular expression.
-      filter.locality = new RegExp(escapeRegex(req.query.locality), "i");
+      filter.locality = new RegExp(escapeRegex(req.query.locality.trim()), "i");
     }
 
     const businesses = await Business.find(filter)
       .select("-__v")
       .sort({ createdAt: -1 })
-      .limit(50);
+      .limit(50)
+      .lean();
+   
 
     return res.status(200).json({
       count: businesses.length,
