@@ -163,8 +163,12 @@ export default function ReviewsCarousel() {
       {/* MARQUEE CAROUSEL CONTAINER */}
       <div
         className="sev-marquee-wrapper"
+        role="region"
+        aria-label="Community testimonials carousel"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
+        onFocusCapture={() => setIsPaused(true)}
+        onBlurCapture={() => setIsPaused(false)}
       >
         {/* ROW 1: Slides Left */}
         <div
